@@ -108,8 +108,11 @@ const ChatBox = () => {
 
   if (!selectedChat) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-gray-50 rounded-lg">
-        <p className="text-gray-500">Select a chat to start messaging</p>
+      <div className="flex-1 flex items-center justify-center bg-slate-800/30 rounded-xl">
+        <div className="text-center">
+          <p className="text-slate-400 text-lg">Select a chat to start messaging</p>
+          <p className="text-slate-500 text-sm mt-2">💬</p>
+        </div>
       </div>
     );
   }
@@ -121,33 +124,33 @@ const ChatBox = () => {
   const isAdmin = selectedChat.groupAdmin?._id === user._id;
 
   return (
-    <div className="flex-1 bg-white rounded-lg shadow flex flex-col">
+    <div className="flex-1 bg-slate-800/50 border border-slate-700 rounded-xl flex flex-col">
       {/* Header */}
-      <div className="p-4 border-b font-bold text-lg flex items-center justify-between">
-        <span>{chatName}</span>
+      <div className="p-4 border-b border-slate-700 font-bold text-lg flex items-center justify-between">
+        <span className="text-slate-100">{chatName}</span>
         {selectedChat.isGroupChat && (
           <div ref={menuRef} className="relative">
             <button
               onClick={() => setShowGroupMenu((prev) => !prev)}
-              className="p-2 hover:bg-gray-100 rounded"
+              className="p-2 hover:bg-slate-700 rounded-lg transition-colors text-slate-400 hover:text-slate-200"
             >
               <FaEllipsisV />
             </button>
             {showGroupMenu && (
-              <div className="absolute right-0 mt-1 w-40 bg-white border rounded shadow z-10">
+              <div className="absolute right-0 mt-1 w-44 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl z-10 overflow-hidden">
                 <button
                   onClick={() => {
                     setNewGroupName(chatName);
                     setShowRename(true);
                     setShowGroupMenu(false);
                   }}
-                  className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50"
+                  className="w-full text-left px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-700 transition-colors"
                 >
                   Rename Group
                 </button>
                 <button
                   onClick={handleLeaveGroup}
-                  className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 text-red-500"
+                  className="w-full text-left px-4 py-2.5 text-sm text-red-400 hover:bg-slate-700 hover:text-red-300 transition-colors"
                 >
                   Leave Group
                 </button>
@@ -160,7 +163,7 @@ const ChatBox = () => {
       {/* Messages */}
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {loadingMessages ? (
-          <p className="text-center text-gray-500">Loading messages...</p>
+          <p className="text-center text-slate-400">Loading messages...</p>
         ) : (
           messages.map((msg) => {
             const isMe = msg.sender._id === user._id;
@@ -170,19 +173,19 @@ const ChatBox = () => {
                 className={`flex ${isMe ? "justify-end" : "justify-start"}`}
               >
                 <div
-                  className={`max-w-xs md:max-w-md px-4 py-2 rounded-lg ${
+                  className={`max-w-xs md:max-w-md px-4 py-2.5 rounded-2xl ${
                     isMe
-                      ? "bg-blue-500 text-white"
-                      : "bg-gray-200 text-gray-900"
+                      ? "bg-linear-to-br from-primary to-primary-hover text-white"
+                      : "bg-slate-700 text-slate-100"
                   }`}
                 >
                   {!isMe && (
-                    <p className="text-xs font-medium mb-1 text-blue-600">
+                    <p className="text-xs font-medium mb-1 text-primary">
                       {msg.sender.name}
                     </p>
                   )}
                   <p>{msg.content}</p>
-                  <p className={`text-xs mt-1 ${isMe ? "text-blue-100" : "text-gray-500"}`}>
+                  <p className={`text-xs mt-1 ${isMe ? "text-indigo-200" : "text-slate-400"}`}>
                     {new Date(msg.createdAt).toLocaleTimeString([], {
                       hour: "2-digit",
                       minute: "2-digit",
@@ -194,26 +197,26 @@ const ChatBox = () => {
           })
         )}
         {typingUsers.length > 0 && (
-          <div className="text-sm text-gray-500 italic">Someone is typing...</div>
+          <div className="text-sm text-slate-400 italic">Someone is typing...</div>
         )}
         <div ref={messagesEndRef} />
       </div>
 
       {/* Input */}
-      <div className="p-4 border-t flex gap-2">
+      <div className="p-4 border-t border-slate-700 flex gap-2">
         <input
           type="text"
           value={newMessage}
           onChange={handleInputChange}
           onKeyDown={handleKeyPress}
           placeholder="Type a message..."
-          className="flex-1 p-2 border rounded"
+          className="input-field"
           disabled={sendingMessage}
         />
         <button
           onClick={handleSend}
           disabled={!newMessage.trim() || sendingMessage}
-          className="bg-blue-500 text-white p-2 rounded disabled:opacity-50"
+          className="btn-primary px-4"
         >
           <FaPaperPlane />
         </button>
@@ -221,26 +224,26 @@ const ChatBox = () => {
 
       {/* Rename Modal */}
       {showRename && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
-          <div className="bg-white rounded-lg shadow-lg w-80 p-4">
-            <h3 className="font-bold text-lg mb-3">Rename Group</h3>
+        <div className="modal-overlay">
+          <div className="modal-content p-6">
+            <h3 className="font-bold text-xl mb-4 text-slate-100">Rename Group</h3>
             <input
               type="text"
               value={newGroupName}
               onChange={(e) => setNewGroupName(e.target.value)}
-              className="w-full p-2 border rounded mb-3"
+              className="input-field mb-4"
               autoFocus
             />
             <div className="flex justify-end gap-2">
               <button
                 onClick={() => setShowRename(false)}
-                className="px-4 py-2 border rounded"
+                className="btn-secondary"
               >
                 Cancel
               </button>
               <button
                 onClick={handleRename}
-                className="px-4 py-2 bg-blue-500 text-white rounded"
+                className="btn-primary"
               >
                 Rename
               </button>

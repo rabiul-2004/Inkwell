@@ -26,7 +26,7 @@ const Header = () => {
   }, []);
 
   return (
-    <nav className="bg-white border-b shadow-sm sticky top-0 z-50 dark:bg-gray-900">
+    <nav className="bg-slate-800/80 backdrop-blur-xl border-b border-slate-700 sticky top-0 z-50">
       <div className="max-w-screen-xl flex items-center justify-between mx-auto p-4">
         {/* Search Bar Trigger */}
         <div
@@ -37,10 +37,9 @@ const Header = () => {
             type="text"
             placeholder="Search users..."
             readOnly
-            className="block w-full p-2 pl-10 text-sm rounded-lg border text-gray-900 
-              dark:text-white bg-white dark:bg-gray-700 cursor-pointer"
+            className="block w-full p-2.5 pl-10 text-sm rounded-xl border border-slate-600 bg-slate-700/50 text-slate-200 placeholder-slate-400 cursor-pointer hover:bg-slate-700 transition-colors"
           />
-          <span className="absolute inset-y-0 left-3 flex items-center text-gray-500 dark:text-gray-300">
+          <span className="absolute inset-y-0 left-3 flex items-center text-slate-400">
             🔍
           </span>
         </div>
@@ -49,26 +48,27 @@ const Header = () => {
         <div ref={dropdownRef} className="relative">
           <button
             onClick={() => setDropdownOpen((prev) => !prev)}
-            className="flex items-center bg-gray-800 rounded-full focus:outline-none"
+            className="flex items-center bg-linear-to-br from-primary to-primary-hover rounded-full focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-slate-900 transition-all duration-200 hover:shadow-lg hover:shadow-primary/25"
           >
-            <img src={user.pic} alt="avatar" className="w-9 h-9 rounded-full" />
+            <img src={user.pic} alt="avatar" className="w-10 h-10 rounded-full" />
           </button>
 
           {/* Dropdown */}
           {dropdownOpen && (
-            <div className="absolute right-0 mt-3 w-48 bg-white dark:bg-gray-700 rounded-lg shadow-lg overflow-hidden">
-              <div className="px-4 py-3 border-b dark:border-gray-600">
-                <p className="font-medium text-gray-900 dark:text-white">
+            <div className="absolute right-0 mt-3 w-52 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-slate-700">
+                <p className="font-medium text-slate-100">
                   {user.name}
                 </p>
-                <p className="text-sm text-gray-500 dark:text-gray-300">
+                <p className="text-sm text-slate-400 truncate">
                   {user.email}
                 </p>
               </div>
               <button
                 onClick={handleLogout}
-                className="w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-600"
+                className="w-full text-left px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-700 transition-colors flex items-center gap-2"
               >
+                <span>🚪</span>
                 Sign out
               </button>
             </div>

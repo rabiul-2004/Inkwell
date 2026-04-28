@@ -50,8 +50,10 @@ const MyChats = () => {
   };
 
   return (
-    <div className="w-1/3 bg-white rounded-lg shadow flex flex-col">
-      <div className="p-4 border-b font-bold text-lg">My Chats</div>
+    <div className="w-1/3 bg-slate-800/50 border-r border-slate-700 rounded-xl flex flex-col">
+      <div className="p-4 border-b border-slate-700">
+        <h2 className="font-bold text-lg text-slate-100">My Chats</h2>
+      </div>
       <div className="flex-1 overflow-y-auto">
         {chats.map((chat) => {
           const unread = getUnreadCount(chat);
@@ -59,33 +61,33 @@ const MyChats = () => {
             <div
               key={chat._id}
               onClick={() => handleChatClick(chat)}
-              className={`p-3 border-b cursor-pointer hover:bg-gray-50 ${
-                selectedChat?._id === chat._id ? "bg-blue-50" : ""
+              className={`p-3 border-b border-slate-700/50 cursor-pointer hover:bg-slate-700/50 transition-colors ${
+                selectedChat?._id === chat._id ? "bg-slate-700/70" : ""
               }`}
             >
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 {chat.isGroupChat ? (
-                  <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold">
+                  <div className="w-12 h-12 rounded-xl bg-linear-to-br from-primary to-primary-hover flex items-center justify-center text-white font-bold text-lg shadow-lg">
                     {chat.chatName[0].toUpperCase()}
                   </div>
                 ) : (
                   <img
                     src={getChatPic(chat)}
                     alt="avatar"
-                    className="w-10 h-10 rounded-full"
+                    className="w-12 h-12 rounded-xl ring-2 ring-slate-600"
                   />
                 )}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <p className="font-medium truncate">{getChatName(chat)}</p>
+                    <p className="font-medium text-slate-100 truncate">{getChatName(chat)}</p>
                     {unread > 0 && (
-                      <span className="bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                      <span className="bg-primary text-white text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center shadow-lg shadow-primary/30">
                         {unread > 99 ? "99+" : unread}
                       </span>
                     )}
                   </div>
                   {chat.latestMessage && (
-                    <p className="text-sm text-gray-500 truncate">
+                    <p className="text-sm text-slate-400 truncate">
                       {chat.latestMessage.content}
                     </p>
                   )}
@@ -95,7 +97,7 @@ const MyChats = () => {
           );
         })}
         {chats.length === 0 && (
-          <p className="p-4 text-center text-gray-500">No chats yet</p>
+          <p className="p-4 text-center text-slate-400">No chats yet</p>
         )}
       </div>
     </div>

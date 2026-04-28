@@ -68,31 +68,31 @@ const GroupChatModal = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
-      <div className="bg-white rounded-lg shadow-lg w-96 max-h-[80vh] flex flex-col">
+    <div className="modal-overlay">
+      <div className="modal-content max-h-[85vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b">
-          <h2 className="font-bold text-lg">Create Group Chat</h2>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
+        <div className="flex items-center justify-between p-5 border-b border-slate-700">
+          <h2 className="font-bold text-xl text-slate-100">Create Group Chat</h2>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-200 transition-colors">
             <FaTimes />
           </button>
         </div>
 
         {/* Group Name */}
-        <div className="p-4 border-b">
-          <label className="block text-sm font-medium mb-1">Group Name</label>
+        <div className="p-5 border-b border-slate-700">
+          <label className="block text-sm font-medium mb-2 text-slate-300">Group Name</label>
           <input
             type="text"
             value={groupName}
             onChange={(e) => setGroupName(e.target.value)}
             placeholder="Enter group name..."
-            className="w-full p-2 border rounded"
+            className="input-field"
           />
         </div>
 
         {/* User Search */}
-        <div className="p-4 border-b">
-          <label className="block text-sm font-medium mb-1">Add Members</label>
+        <div className="p-5 border-b border-slate-700 flex-1 overflow-hidden flex flex-col">
+          <label className="block text-sm font-medium mb-2 text-slate-300">Add Members</label>
           <div className="flex gap-2">
             <input
               type="text"
@@ -100,12 +100,12 @@ const GroupChatModal = ({ isOpen, onClose }) => {
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={handleKeyPress}
               placeholder="Search users..."
-              className="flex-1 p-2 border rounded"
+              className="input-field"
             />
             <button
               onClick={handleSearch}
               disabled={searchLoading}
-              className="bg-blue-500 text-white px-3 py-2 rounded disabled:opacity-50"
+              className="btn-primary px-4"
             >
               {searchLoading ? "..." : "Add"}
             </button>
@@ -113,16 +113,16 @@ const GroupChatModal = ({ isOpen, onClose }) => {
 
           {/* Selected users chips */}
           {selectedUsers.length > 0 && (
-            <div className="flex flex-wrap gap-1 mt-2">
+            <div className="flex flex-wrap gap-2 mt-3">
               {selectedUsers.map((u) => (
                 <span
                   key={u._id}
-                  className="bg-blue-100 text-blue-700 px-2 py-1 rounded-full text-sm flex items-center gap-1"
+                  className="bg-primary/20 text-primary border border-primary/30 px-3 py-1.5 rounded-full text-sm flex items-center gap-2"
                 >
                   {u.name}
                   <button
                     onClick={() => toggleUser(u)}
-                    className="text-blue-500 hover:text-blue-700"
+                    className="text-primary hover:text-primary-light transition-colors"
                   >
                     ×
                   </button>
@@ -132,28 +132,28 @@ const GroupChatModal = ({ isOpen, onClose }) => {
           )}
 
           {/* Search results */}
-          <div className="mt-2 space-y-1 max-h-40 overflow-y-auto">
+          <div className="mt-3 space-y-2 overflow-y-auto max-h-48">
             {results.map((u) => (
               <div
                 key={u._id}
                 onClick={() => toggleUser(u)}
-                className={`p-2 border rounded cursor-pointer flex items-center gap-2 ${
+                className={`p-3 border rounded-xl cursor-pointer flex items-center gap-3 transition-colors ${
                   selectedUsers.find((x) => x._id === u._id)
-                    ? "bg-blue-50 border-blue-300"
-                    : "hover:bg-gray-50"
+                    ? "bg-primary/10 border-primary/30"
+                    : "border-slate-700 hover:bg-slate-700/50"
                 }`}
               >
                 <img
                   src={u.pic}
                   alt="avatar"
-                  className="w-8 h-8 rounded-full"
+                  className="w-10 h-10 rounded-xl ring-2 ring-slate-600"
                 />
-                <div>
-                  <p className="font-medium text-sm">{u.name}</p>
-                  <p className="text-xs text-gray-500">{u.email}</p>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-sm text-slate-100 truncate">{u.name}</p>
+                  <p className="text-xs text-slate-400 truncate">{u.email}</p>
                 </div>
                 {selectedUsers.find((x) => x._id === u._id) && (
-                  <span className="ml-auto text-blue-500 text-sm">✓</span>
+                  <span className="text-primary text-lg">✓</span>
                 )}
               </div>
             ))}
@@ -161,17 +161,17 @@ const GroupChatModal = ({ isOpen, onClose }) => {
         </div>
 
         {/* Footer */}
-        <div className="p-4 flex justify-end gap-2">
+        <div className="p-5 flex justify-end gap-3 border-t border-slate-700">
           <button
             onClick={onClose}
-            className="px-4 py-2 border rounded hover:bg-gray-50"
+            className="btn-secondary"
           >
             Cancel
           </button>
           <button
             onClick={handleCreate}
             disabled={loading || selectedUsers.length < 2 || !groupName.trim()}
-            className="px-4 py-2 bg-blue-500 text-white rounded disabled:opacity-50"
+            className="btn-primary"
           >
             {loading ? "Creating..." : "Create Group"}
           </button>

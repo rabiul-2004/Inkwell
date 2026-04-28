@@ -19,10 +19,10 @@ const ChatPage = () => {
   if (!user) return null;
 
   return (
-    <div className="h-screen flex flex-col">
+    <div className="h-screen flex flex-col bg-slate-900">
       <Header />
       <SideDrawer onGroupClick={() => setIsGroupModalOpen(true)} />
-      <div className="flex flex-1 p-2 gap-2 overflow-hidden">
+      <div className="flex flex-1 p-3 gap-3 overflow-hidden">
         <MyChats />
         <ChatBox />
       </div>

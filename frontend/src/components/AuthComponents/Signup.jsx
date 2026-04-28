@@ -99,35 +99,35 @@ const Signup = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-gray-700">Name</label>
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <div className="flex flex-col gap-2">
+        <label className="text-sm font-medium text-slate-300">Name</label>
         <input
           type="text"
           name="name"
           value={signupData.name}
           onChange={handleChange}
           required
-          className="w-full px-3 py-2 border rounded-lg focus:ring focus:ring-blue-200"
+          className="input-field"
           placeholder="Enter your name"
         />
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-gray-700">Email</label>
+      <div className="flex flex-col gap-2">
+        <label className="text-sm font-medium text-slate-300">Email</label>
         <input
           type="email"
           name="email"
           value={signupData.email}
           onChange={handleChange}
           required
-          className="w-full px-3 py-2 border rounded-lg focus:ring focus:ring-blue-200"
+          className="input-field"
           placeholder="Enter your email"
         />
       </div>
 
-      <div className="flex flex-col gap-1 relative">
-        <label className="text-sm font-medium text-gray-700">Password</label>
+      <div className="flex flex-col gap-2 relative">
+        <label className="text-sm font-medium text-slate-300">Password</label>
         <input
           type={showPassword ? "text" : "password"}
           name="password"
@@ -135,11 +135,11 @@ const Signup = () => {
           onChange={handleChange}
           required
           minLength={8}
-          className="w-full px-3 py-2 border rounded-lg focus:ring focus:ring-blue-200 pr-10"
+          className="input-field pr-12"
           placeholder="Enter your password"
         />
         <span
-          className="absolute right-3 top-9 text-gray-500 cursor-pointer"
+          className="absolute right-3 top-9 text-slate-400 cursor-pointer hover:text-slate-300 transition-colors"
           onClick={() => setShowPassword((prev) => !prev)}
         >
           {showPassword ? <FaEyeSlash /> : <FaEye />}
@@ -147,7 +147,7 @@ const Signup = () => {
       </div>
 
       <div className="flex flex-col gap-2">
-        <label className="text-sm font-medium text-gray-700">
+        <label className="text-sm font-medium text-slate-300">
           Profile Picture
         </label>
         <input
@@ -155,17 +155,17 @@ const Signup = () => {
           accept="image/*"
           onChange={handleImageChange}
           ref={fileInputRef}
-          className="w-full text-sm border rounded-lg p-2 cursor-pointer focus:ring focus:ring-blue-200"
+          className="w-full text-sm border border-slate-600 rounded-lg p-3 cursor-pointer bg-slate-700/50 hover:bg-slate-700 transition-colors file:mr-4 file:py-1 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-medium file:bg-primary file:text-white hover:file:bg-primary-hover"
         />
       </div>
 
       <button
         type="submit"
         disabled={saving}
-        className={`w-full py-2 text-white rounded-lg transition flex items-center justify-center gap-2 ${
+        className={`w-full py-3 text-white rounded-lg transition-all duration-200 flex items-center justify-center gap-2 text-lg font-medium ${
           saving
-            ? "bg-green-400 cursor-not-allowed opacity-70"
-            : "bg-green-600 hover:bg-green-700 cursor-pointer"
+            ? "bg-slate-600 cursor-not-allowed opacity-70"
+            : "btn-primary hover:shadow-lg hover:shadow-primary/25"
         }`}
       >
         {saving && (
