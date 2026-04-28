@@ -50,7 +50,7 @@ const Header = () => {
             onClick={() => setDropdownOpen((prev) => !prev)}
             className="flex items-center bg-linear-to-br from-primary to-primary-hover rounded-full focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-slate-900 transition-all duration-200 hover:shadow-lg hover:shadow-primary/25"
           >
-            <img src={user.pic} alt="avatar" className="w-10 h-10 rounded-full" />
+            <img src={user.pic || "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg"} alt="avatar" className="w-10 h-10 rounded-full" />
           </button>
 
           {/* Dropdown */}
