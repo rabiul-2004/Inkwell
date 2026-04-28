@@ -3,6 +3,7 @@ import { toast } from "react-toastify";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { ChatState } from "../../Context/ChatProvider";
+import ForgotPassword from "./ForgotPassword";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -11,6 +12,7 @@ const Login = () => {
   const [loginData, setLoginData] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
 
   useEffect(() => {
     if (user) navigate("/chats");
@@ -68,7 +70,7 @@ const Login = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <div className="space-y-5">
       <div className="flex flex-col gap-2">
         <label className="block text-sm font-medium text-slate-300">Email</label>
         <input
@@ -104,13 +106,29 @@ const Login = () => {
       </div>
 
       <button
-        type="submit"
+        type="button"
+        onClick={handleSubmit}
         disabled={loading}
         className="btn-primary w-full py-3 text-lg"
       >
         {loading ? "Logging in..." : "Login"}
       </button>
-    </form>
+
+      <div className="text-center">
+        <button
+          type="button"
+          onClick={() => setShowForgotPassword(true)}
+          className="text-sm text-primary hover:text-primary-light transition-colors"
+        >
+          Forgot Password?
+        </button>
+      </div>
+
+      <ForgotPassword
+        isOpen={showForgotPassword}
+        onClose={() => setShowForgotPassword(false)}
+      />
+    </div>
   );
 };
 

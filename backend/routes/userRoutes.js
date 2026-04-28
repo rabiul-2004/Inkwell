@@ -6,6 +6,9 @@ const {
   loginUser,
   getAllUser,
   getUser,
+  forgotPassword,
+  resetPassword,
+  verifyResetOTP,
 } = require("../controllers/userControllers");
 const validateUser = require("../middlewares/validateUser");
 
@@ -18,6 +21,12 @@ userRouter.post("/signup", createUser);
 userRouter.post("/verify-otp", verifyOTP);
 
 userRouter.post("/login", loginUser);
+
+userRouter.post("/forgot-password", forgotPassword);
+
+userRouter.post("/verify-reset-otp", verifyResetOTP);
+
+userRouter.post("/reset-password", resetPassword);
 
 userRouter.get("/getuser", validateUser, getUser);
 
