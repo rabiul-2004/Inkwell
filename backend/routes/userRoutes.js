@@ -2,6 +2,7 @@ const expreess = require("express");
 const userRouter = expreess.Router();
 const {
   createUser,
+  verifyOTP,
   loginUser,
   getAllUser,
   getUser,
@@ -13,6 +14,8 @@ userRouter.get("/", (req, res) => {
 });
 
 userRouter.post("/signup", createUser);
+
+userRouter.post("/verify-otp", verifyOTP);
 
 userRouter.post("/login", loginUser);
 
