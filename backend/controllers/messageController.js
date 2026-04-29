@@ -33,13 +33,18 @@ const sendMessage = async (req, res) => {
     await Chat.findByIdAndUpdate(chatId, { latestMessage: newMessage._id });
 
     // Increment unread count for all users except the sender
+    // Fetch the chat once and update all counts
+    const chatToUpdate = await Chat.findById(chatId);
+    const senderIdStr = req.user._id.toString();
+
     for (const userId of chat.users) {
-      if (userId.toString() !== req.user._id.toString()) {
-        const chatToUpdate = await Chat.findById(chatId);
-        chatToUpdate.unreadCount.set(userId.toString(), (chatToUpdate.unreadCount.get(userId.toString()) || 0) + 1);
-        await chatToUpdate.save();
+      const userIdStr = userId.toString();
+      if (userIdStr !== senderIdStr) {
+        const currentCount = chatToUpdate.unreadCount.get(userIdStr) || 0;
+        chatToUpdate.unreadCount.set(userIdStr, currentCount + 1);
       }
     }
+    await chatToUpdate.save();
 
     const populatedMessage = await Message.findById(newMessage._id)
       .populate("sender", "name pic")

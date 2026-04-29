@@ -56,6 +56,17 @@ const ChatProvider = ({ children }) => {
         socketRef.current.emit("new_message", data);
         socketRef.current.emit("stop_typing", { chatId });
       }
+      // Update chat list with new message
+      setChats((prev) => {
+        const chatIndex = prev.findIndex((c) => c._id === chatId);
+        if (chatIndex === -1) return prev;
+
+        const updatedChats = [...prev];
+        const chat = { ...updatedChats[chatIndex], latestMessage: data };
+        updatedChats.splice(chatIndex, 1);
+        updatedChats.unshift(chat);
+        return updatedChats;
+      });
     } catch (error) {
       toast.error("Failed to send message");
     } finally {
@@ -91,16 +102,12 @@ const ChatProvider = ({ children }) => {
   const markAsRead = useCallback(async (chatId) => {
     try {
       await api.put("/api/chat/markasread", { chatId });
+      const userIdStr = user._id?.toString();
       setChats((prev) =>
         prev.map((c) => {
           if (c._id === chatId) {
             const countObj = c.unreadCount || {};
-            const newUnread = new Map(
-              typeof countObj.entries === "function"
-                ? Array.from(countObj.entries())
-                : Object.entries(countObj)
-            );
-            newUnread.set(user._id, 0);
+            const newUnread = { ...countObj, [userIdStr]: 0 };
             return { ...c, unreadCount: newUnread };
           }
           return c;
@@ -124,32 +131,40 @@ const ChatProvider = ({ children }) => {
     });
 
     socket.on("message_received", (newMessage) => {
-      if (selectedChat && selectedChat._id === newMessage.chat._id) {
+      const userIdStr = user._id?.toString();
+      const chatId = newMessage.chat._id;
+
+      setChats((prev) => {
+        // Find the chat and update it
+        const chatIndex = prev.findIndex((c) => c._id === chatId);
+        if (chatIndex === -1) return prev;
+
+        const updatedChats = [...prev];
+        const chat = { ...updatedChats[chatIndex] };
+
+        // Update latest message
+        chat.latestMessage = newMessage;
+
+        // Update unread count if not the selected chat
+        if (!selectedChat || selectedChat._id !== chatId) {
+          const countMap = chat.unreadCount || {};
+          const currentCount = countMap[userIdStr] || 0;
+          chat.unreadCount = { ...countMap, [userIdStr]: currentCount + 1 };
+        }
+
+        // Move chat to top
+        updatedChats.splice(chatIndex, 1);
+        updatedChats.unshift(chat);
+
+        return updatedChats;
+      });
+
+      // Add message to current chat if selected
+      if (selectedChat && selectedChat._id === chatId) {
         setMessages((prev) => {
           if (prev.find((m) => m._id === newMessage._id)) return prev;
           return [...prev, newMessage];
         });
-      } else {
-        // Increment unread count for this chat in local state
-        setChats((prev) =>
-          prev.map((c) => {
-            if (c._id === newMessage.chat._id) {
-              const countMap = c.unreadCount || {};
-              const currentCount =
-                (typeof countMap.get === "function"
-                  ? countMap.get(user._id)
-                  : countMap[user._id]) || 0;
-              const newUnread = new Map(
-                typeof countMap.entries === "function"
-                  ? Array.from(countMap.entries())
-                  : Object.entries(countMap)
-              );
-              newUnread.set(user._id, currentCount + 1);
-              return { ...c, unreadCount: newUnread };
-            }
-            return c;
-          })
-        );
       }
     });
 

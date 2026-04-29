@@ -32,15 +32,13 @@ const MyChats = () => {
   const getChatPic = (chat) => {
     if (chat.isGroupChat) return null;
     const other = getOtherUser(chat);
-    return other ? other.pic : "";
+    return other?.pic || "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg";
   };
 
   const getUnreadCount = (chat) => {
     if (!user?._id || !chat.unreadCount) return 0;
-    if (typeof chat.unreadCount.get === "function") {
-      return chat.unreadCount.get(user._id) || 0;
-    }
-    return chat.unreadCount[user._id] || 0;
+    const userIdStr = user._id.toString();
+    return chat.unreadCount[userIdStr] || 0;
   };
 
   const isUserOnline = (chat) => {

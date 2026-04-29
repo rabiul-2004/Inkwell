@@ -25,7 +25,22 @@ const accessChat = async (req, res) => {
   });
 
   if (isChat.length > 0) {
-    return res.send(isChat[0]);
+    const chatObj = isChat[0].toObject();
+    // Convert Map to plain object for proper serialization
+    if (chatObj.unreadCount) {
+      const unreadCountObj = {};
+      if (typeof chatObj.unreadCount.forEach === "function") {
+        chatObj.unreadCount.forEach((value, key) => {
+          unreadCountObj[key] = value;
+        });
+      } else if (typeof chatObj.unreadCount === "object") {
+        Object.assign(unreadCountObj, chatObj.unreadCount);
+      }
+      chatObj.unreadCount = unreadCountObj;
+    } else {
+      chatObj.unreadCount = {};
+    }
+    return res.send(chatObj);
   } else {
     let chatData = {
       chatName: "sender",
@@ -41,7 +56,22 @@ const accessChat = async (req, res) => {
         "-password"
       );
 
-      return res.send(FullChat);
+      const chatObj = FullChat.toObject();
+      // Convert Map to plain object for proper serialization
+      if (chatObj.unreadCount) {
+        const unreadCountObj = {};
+        if (typeof chatObj.unreadCount.forEach === "function") {
+          chatObj.unreadCount.forEach((value, key) => {
+            unreadCountObj[key] = value;
+          });
+        } else if (typeof chatObj.unreadCount === "object") {
+          Object.assign(unreadCountObj, chatObj.unreadCount);
+        }
+        chatObj.unreadCount = unreadCountObj;
+      } else {
+        chatObj.unreadCount = {};
+      }
+      return res.send(chatObj);
     } catch (error) {
       return res.send(error);
     }
@@ -63,7 +93,7 @@ const fetchAllChats = async (req, res) => {
       select: "name pic email",
     });
 
-    // Add online status to users in chats
+    // Add online status to users in chats and properly serialize unreadCount
     allChats = allChats.map((chat) => {
       const chatObj = chat.toObject();
       if (chatObj.users) {
@@ -72,6 +102,20 @@ const fetchAllChats = async (req, res) => {
           isOnline: user.isOnline || false,
           lastSeen: user.lastSeen || null,
         }));
+      }
+      // Convert Map to plain object for proper serialization
+      if (chatObj.unreadCount) {
+        const unreadCountObj = {};
+        if (typeof chatObj.unreadCount.forEach === "function") {
+          chatObj.unreadCount.forEach((value, key) => {
+            unreadCountObj[key] = value;
+          });
+        } else if (typeof chatObj.unreadCount === "object") {
+          Object.assign(unreadCountObj, chatObj.unreadCount);
+        }
+        chatObj.unreadCount = unreadCountObj;
+      } else {
+        chatObj.unreadCount = {};
       }
       return chatObj;
     });
@@ -118,7 +162,22 @@ const createGroupChat = async (req, res) => {
       .populate("users", "-password")
       .populate("groupAdmin", "-password");
 
-    return res.json(fullGroupChat);
+    const chatObj = fullGroupChat.toObject();
+    // Convert Map to plain object for proper serialization
+    if (chatObj.unreadCount) {
+      const unreadCountObj = {};
+      if (typeof chatObj.unreadCount.forEach === "function") {
+        chatObj.unreadCount.forEach((value, key) => {
+          unreadCountObj[key] = value;
+        });
+      } else if (typeof chatObj.unreadCount === "object") {
+        Object.assign(unreadCountObj, chatObj.unreadCount);
+      }
+      chatObj.unreadCount = unreadCountObj;
+    } else {
+      chatObj.unreadCount = {};
+    }
+    return res.json(chatObj);
   } catch (error) {
     console.error(error);
     return res.send(error);
@@ -174,7 +233,23 @@ const renameGroup = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Chat Not Found" });
     }
-    return res.json(updatedChat);
+
+    const chatObj = updatedChat.toObject();
+    // Convert Map to plain object for proper serialization
+    if (chatObj.unreadCount) {
+      const unreadCountObj = {};
+      if (typeof chatObj.unreadCount.forEach === "function") {
+        chatObj.unreadCount.forEach((value, key) => {
+          unreadCountObj[key] = value;
+        });
+      } else if (typeof chatObj.unreadCount === "object") {
+        Object.assign(unreadCountObj, chatObj.unreadCount);
+      }
+      chatObj.unreadCount = unreadCountObj;
+    } else {
+      chatObj.unreadCount = {};
+    }
+    return res.json(chatObj);
   } catch (error) {
     console.error(error);
   }
@@ -190,7 +265,7 @@ const addToGroup = async (req, res) => {
   }
 
   try {
-    const removedChat = await Chat.findByIdAndUpdate(
+    const updatedChat = await Chat.findByIdAndUpdate(
       chatId,
       {
         $push: { users: userId },
@@ -199,13 +274,28 @@ const addToGroup = async (req, res) => {
     )
       .populate("users", "-password")
       .populate("groupAdmin", "-password");
-    if (!removedChat) {
+    if (!updatedChat) {
       return res
         .status(404)
         .json({ success: false, message: "Chat Not Found" });
     }
 
-    return res.json(removedChat);
+    const chatObj = updatedChat.toObject();
+    // Convert Map to plain object for proper serialization
+    if (chatObj.unreadCount) {
+      const unreadCountObj = {};
+      if (typeof chatObj.unreadCount.forEach === "function") {
+        chatObj.unreadCount.forEach((value, key) => {
+          unreadCountObj[key] = value;
+        });
+      } else if (typeof chatObj.unreadCount === "object") {
+        Object.assign(unreadCountObj, chatObj.unreadCount);
+      }
+      chatObj.unreadCount = unreadCountObj;
+    } else {
+      chatObj.unreadCount = {};
+    }
+    return res.json(chatObj);
   } catch (error) {
     console.error(error);
   }
@@ -221,7 +311,7 @@ const removeFromGroup = async (req, res) => {
   }
 
   try {
-    const removedChat = await Chat.findByIdAndUpdate(
+    const updatedChat = await Chat.findByIdAndUpdate(
       chatId,
       {
         $pull: { users: userId },
@@ -230,13 +320,28 @@ const removeFromGroup = async (req, res) => {
     )
       .populate("users", "-password")
       .populate("groupAdmin", "-password");
-    if (!removedChat) {
+    if (!updatedChat) {
       return res
         .status(404)
         .json({ success: false, message: "Chat Not Found" });
     }
 
-    return res.json(removedChat);
+    const chatObj = updatedChat.toObject();
+    // Convert Map to plain object for proper serialization
+    if (chatObj.unreadCount) {
+      const unreadCountObj = {};
+      if (typeof chatObj.unreadCount.forEach === "function") {
+        chatObj.unreadCount.forEach((value, key) => {
+          unreadCountObj[key] = value;
+        });
+      } else if (typeof chatObj.unreadCount === "object") {
+        Object.assign(unreadCountObj, chatObj.unreadCount);
+      }
+      chatObj.unreadCount = unreadCountObj;
+    } else {
+      chatObj.unreadCount = {};
+    }
+    return res.json(chatObj);
   } catch (error) {
     console.error(error);
   }
