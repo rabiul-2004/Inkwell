@@ -43,6 +43,12 @@ const MyChats = () => {
     return chat.unreadCount[user._id] || 0;
   };
 
+  const isUserOnline = (chat) => {
+    if (chat.isGroupChat) return false;
+    const other = getOtherUser(chat);
+    return other?.isOnline || false;
+  };
+
   const handleChatClick = async (chat) => {
     setSelectedChat(chat);
     setMessages([]);
@@ -57,6 +63,7 @@ const MyChats = () => {
       <div className="flex-1 overflow-y-auto">
         {chats.map((chat) => {
           const unread = getUnreadCount(chat);
+          const online = isUserOnline(chat);
           return (
             <div
               key={chat._id}
@@ -71,11 +78,16 @@ const MyChats = () => {
                     {chat.chatName[0].toUpperCase()}
                   </div>
                 ) : (
-                  <img
-                    src={getChatPic(chat)}
-                    alt="avatar"
-                    className="w-12 h-12 rounded-xl ring-2 ring-slate-600"
-                  />
+                  <div className="relative">
+                    <img
+                      src={getChatPic(chat)}
+                      alt="avatar"
+                      className="w-12 h-12 rounded-xl ring-2 ring-slate-600"
+                    />
+                    {online && (
+                      <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500 rounded-full border-2 border-slate-800 shadow-lg" />
+                    )}
+                  </div>
                 )}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">

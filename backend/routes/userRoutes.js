@@ -6,6 +6,7 @@ const {
   loginUser,
   getAllUser,
   getUser,
+  getUserStatus,
   forgotPassword,
   resetPassword,
   verifyResetOTP,
@@ -31,5 +32,7 @@ userRouter.post("/reset-password", resetPassword);
 userRouter.get("/getuser", validateUser, getUser);
 
 userRouter.get("/getalluser", getAllUser);
+
+userRouter.get("/status/:userId", validateUser, getUserStatus);
 
 module.exports = userRouter;

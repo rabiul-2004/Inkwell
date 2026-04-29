@@ -143,14 +143,27 @@ const GroupChatModal = ({ isOpen, onClose }) => {
                     : "border-slate-700 hover:bg-slate-700/50"
                 }`}
               >
-                <img
-                  src={u.pic}
-                  alt="avatar"
-                  className="w-10 h-10 rounded-xl ring-2 ring-slate-600"
-                />
+                <div className="relative">
+                  <img
+                    src={u.pic}
+                    alt="avatar"
+                    className="w-10 h-10 rounded-xl ring-2 ring-slate-600"
+                  />
+                  {u.isOnline && (
+                    <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 rounded-full border-2 border-slate-800 shadow-lg" />
+                  )}
+                </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm text-slate-100 truncate">{u.name}</p>
-                  <p className="text-xs text-slate-400 truncate">{u.email}</p>
+                  <p className="text-xs text-slate-400 truncate">
+                    {u.isOnline ? (
+                      <span className="text-green-400">Online</span>
+                    ) : u.lastSeen ? (
+                      `Last seen ${new Date(u.lastSeen).toLocaleDateString()}`
+                    ) : (
+                      u.email
+                    )}
+                  </p>
                 </div>
                 {selectedUsers.find((x) => x._id === u._id) && (
                   <span className="text-primary text-lg">✓</span>

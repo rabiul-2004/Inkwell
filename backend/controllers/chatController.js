@@ -63,6 +63,19 @@ const fetchAllChats = async (req, res) => {
       select: "name pic email",
     });
 
+    // Add online status to users in chats
+    allChats = allChats.map((chat) => {
+      const chatObj = chat.toObject();
+      if (chatObj.users) {
+        chatObj.users = chatObj.users.map((user) => ({
+          ...user,
+          isOnline: user.isOnline || false,
+          lastSeen: user.lastSeen || null,
+        }));
+      }
+      return chatObj;
+    });
+
     return res.send(allChats);
   } catch (error) {
     console.error(error);

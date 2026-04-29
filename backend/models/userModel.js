@@ -11,6 +11,8 @@ const UserSchema = new mongoose.Schema(
       default:
         "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg",
     },
+    isOnline: { type: Boolean, default: false },
+    lastSeen: { type: Date },
   },
   { timestamps: true }
 );

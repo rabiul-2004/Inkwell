@@ -121,6 +121,35 @@ const ChatBox = () => {
     ? selectedChat.chatName
     : selectedChat.users?.find((u) => u._id !== user._id)?.name || "Unknown";
 
+  const otherUser = selectedChat.isGroupChat
+    ? null
+    : selectedChat.users?.find((u) => u._id !== user._id);
+
+  const isOtherUserOnline = otherUser?.isOnline || false;
+  const lastSeen = otherUser?.lastSeen;
+
+  const formatLastSeen = (date) => {
+    if (!date) return "";
+    const lastSeenDate = new Date(date);
+    const now = new Date();
+    const diffMs = now - lastSeenDate;
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
+
+    if (diffMins < 1) return "Just now";
+    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffDays === 1) return "Yesterday";
+    if (diffDays < 7) return `${diffDays}d ago`;
+
+    return lastSeenDate.toLocaleDateString("en-US", {
+      day: "numeric",
+      month: "short",
+      year: lastSeenDate.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
+    });
+  };
+
   const isAdmin = selectedChat.groupAdmin?._id === user._id;
 
   // Date helper functions
@@ -153,8 +182,35 @@ const ChatBox = () => {
   return (
     <div className="flex-1 bg-slate-800/50 border border-slate-700 rounded-xl flex flex-col">
       {/* Header */}
-      <div className="p-4 border-b border-slate-700 font-bold text-lg flex items-center justify-between">
-        <span className="text-slate-100">{chatName}</span>
+      <div className="p-4 border-b border-slate-700 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          {!selectedChat.isGroupChat && otherUser && (
+            <div className="relative">
+              <img
+                src={otherUser.pic || "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg"}
+                alt="avatar"
+                className="w-10 h-10 rounded-full ring-2 ring-slate-600"
+              />
+              {isOtherUserOnline && (
+                <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-slate-800 shadow-lg" />
+              )}
+            </div>
+          )}
+          <div>
+            <span className="text-slate-100 font-bold text-lg">{chatName}</span>
+            {!selectedChat.isGroupChat && otherUser && (
+              <p className="text-xs text-slate-400">
+                {isOtherUserOnline ? (
+                  <span className="text-green-400">Online</span>
+                ) : lastSeen ? (
+                  `Last seen ${formatLastSeen(lastSeen)}`
+                ) : (
+                  ""
+                )}
+              </p>
+            )}
+          </div>
+        </div>
         {selectedChat.isGroupChat && (
           <div ref={menuRef} className="relative">
             <button

@@ -14,6 +14,7 @@ const ChatProvider = ({ children }) => {
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sendingMessage, setSendingMessage] = useState(false);
   const [typingUsers, setTypingUsers] = useState([]);
+  const [onlineUsers, setOnlineUsers] = useState(new Set());
   const socketRef = useRef(null);
 
   useEffect(() => {
@@ -150,7 +151,6 @@ const ChatProvider = ({ children }) => {
           })
         );
       }
-      fetchChats();
     });
 
     socket.on("user_typing", ({ chatId, userId }) => {
@@ -166,6 +166,36 @@ const ChatProvider = ({ children }) => {
       if (selectedChat && selectedChat._id === chatId) {
         setTypingUsers((prev) => prev.filter((id) => id !== userId));
       }
+    });
+
+    socket.on("user_online", ({ userId }) => {
+      setOnlineUsers((prev) => new Set([...prev, userId]));
+      // Update chats with new online status
+      setChats((prev) =>
+        prev.map((chat) => ({
+          ...chat,
+          users: chat.users.map((u) =>
+            u._id === userId ? { ...u, isOnline: true } : u
+          ),
+        }))
+      );
+    });
+
+    socket.on("user_offline", ({ userId, lastSeen }) => {
+      setOnlineUsers((prev) => {
+        const newSet = new Set(prev);
+        newSet.delete(userId);
+        return newSet;
+      });
+      // Update chats with new offline status
+      setChats((prev) =>
+        prev.map((chat) => ({
+          ...chat,
+          users: chat.users.map((u) =>
+            u._id === userId ? { ...u, isOnline: false, lastSeen } : u
+          ),
+        }))
+      );
     });
 
     return () => {
@@ -202,6 +232,7 @@ const ChatProvider = ({ children }) => {
         loadingMessages,
         sendingMessage,
         typingUsers,
+        onlineUsers,
         fetchChats,
         fetchMessages,
         sendMessage,
