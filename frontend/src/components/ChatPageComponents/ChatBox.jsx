@@ -123,6 +123,33 @@ const ChatBox = () => {
 
   const isAdmin = selectedChat.groupAdmin?._id === user._id;
 
+  // Date helper functions
+  const getMessageDate = (createdAt) => {
+    const date = new Date(createdAt);
+    return date.toDateString();
+  };
+
+  const formatDate = (dateString) => {
+    const today = new Date().toDateString();
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayString = yesterday.toDateString();
+
+    if (dateString === today) return "Today";
+    if (dateString === yesterdayString) return "Yesterday";
+
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-US", {
+      day: "numeric",
+      month: "short",
+      year: date.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined,
+    });
+  };
+
+  const isSameDate = (date1, date2) => {
+    return new Date(date1).toDateString() === new Date(date2).toDateString();
+  };
+
   return (
     <div className="flex-1 bg-slate-800/50 border border-slate-700 rounded-xl flex flex-col">
       {/* Header */}
@@ -165,32 +192,44 @@ const ChatBox = () => {
         {loadingMessages ? (
           <p className="text-center text-slate-400">Loading messages...</p>
         ) : (
-          messages.map((msg) => {
+          messages.map((msg, index) => {
             const isMe = msg.sender._id === user._id;
+            const showDateSeparator =
+              index === 0 || !isSameDate(msg.createdAt, messages[index - 1].createdAt);
+            const messageDate = getMessageDate(msg.createdAt);
+
             return (
-              <div
-                key={msg._id}
-                className={`flex ${isMe ? "justify-end" : "justify-start"}`}
-              >
-                <div
-                  className={`max-w-xs md:max-w-md px-4 py-2.5 rounded-2xl ${
-                    isMe
-                      ? "bg-linear-to-br from-primary to-primary-hover text-white"
-                      : "bg-slate-700 text-slate-100"
-                  }`}
-                >
-                  {!isMe && (
-                    <p className="text-xs font-medium mb-1 text-primary">
-                      {msg.sender.name}
+              <div key={msg._id}>
+                {/* Date Separator */}
+                {showDateSeparator && (
+                  <div className="flex items-center justify-center my-4">
+                    <div className="bg-slate-700/50 text-slate-400 text-xs px-3 py-1 rounded-full">
+                      {formatDate(messageDate)}
+                    </div>
+                  </div>
+                )}
+                {/* Message */}
+                <div className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
+                  <div
+                    className={`max-w-xs md:max-w-md px-4 py-2.5 rounded-2xl ${
+                      isMe
+                        ? "bg-linear-to-br from-primary to-primary-hover text-white"
+                        : "bg-slate-700 text-slate-100"
+                    }`}
+                  >
+                    {!isMe && (
+                      <p className="text-xs font-medium mb-1 text-primary">
+                        {msg.sender.name}
+                      </p>
+                    )}
+                    <p>{msg.content}</p>
+                    <p className={`text-xs mt-1 ${isMe ? "text-indigo-200" : "text-slate-400"}`}>
+                      {new Date(msg.createdAt).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
                     </p>
-                  )}
-                  <p>{msg.content}</p>
-                  <p className={`text-xs mt-1 ${isMe ? "text-indigo-200" : "text-slate-400"}`}>
-                    {new Date(msg.createdAt).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </p>
+                  </div>
                 </div>
               </div>
             );
