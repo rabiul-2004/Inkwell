@@ -4,6 +4,9 @@ import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { ChatState } from "../../Context/ChatProvider";
 import ForgotPassword from "./ForgotPassword";
+import Input from "../ui/Input";
+import Button from "../ui/Button";
+import api from "../../api/instances";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -32,26 +35,17 @@ const Login = () => {
 
     setLoading(true);
     try {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/api/user/login`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(loginData),
-        }
-      );
+      const { data } = await api.post("/api/user/login", loginData);
 
-      const result = await response.json();
-
-      if (response.ok && result.success) {
+      if (data.success) {
         toast.success("Login successful!");
 
         const saveUser = {
-          _id: result._id,
-          name: result.name,
-          email: result.email,
-          pic: result.pic,
-          token: result.token,
+          _id: data._id,
+          name: data.name,
+          email: data.email,
+          pic: data.pic,
+          token: data.token,
         };
 
         localStorage.setItem("userInfo", JSON.stringify(saveUser));
@@ -59,11 +53,11 @@ const Login = () => {
 
         navigate("/chats");
       } else {
-        toast.error(result.message || "Login failed");
+        toast.error(data.message || "Login failed");
       }
     } catch (error) {
       console.error(error);
-      toast.error("Network error");
+      toast.error(error.response?.data?.message || "Network error");
     } finally {
       setLoading(false);
     }
@@ -73,13 +67,12 @@ const Login = () => {
     <div className="space-y-5">
       <div className="flex flex-col gap-2">
         <label className="block text-sm font-medium text-slate-300">Email</label>
-        <input
+        <Input
           type="email"
           name="email"
           value={loginData.email}
           onChange={handleChange}
           required
-          className="input-field"
           placeholder="Enter your email"
         />
       </div>
@@ -88,31 +81,33 @@ const Login = () => {
         <label className="block text-sm font-medium text-slate-300">
           Password
         </label>
-        <input
-          type={showPassword ? "text" : "password"}
-          name="password"
-          value={loginData.password}
-          onChange={handleChange}
-          required
-          className="input-field pr-12"
-          placeholder="Enter your password"
-        />
-        <span
-          onClick={() => setShowPassword(!showPassword)}
-          className="absolute right-3 top-9 cursor-pointer text-slate-400 hover:text-slate-300 transition-colors"
-        >
-          {showPassword ? <FaEyeSlash /> : <FaEye />}
-        </span>
+        <div className="relative">
+          <Input
+            type={showPassword ? "text" : "password"}
+            name="password"
+            value={loginData.password}
+            onChange={handleChange}
+            required
+            placeholder="Enter your password"
+            className="pr-12"
+          />
+          <span
+            onClick={() => setShowPassword(!showPassword)}
+            className="absolute right-3 top-2.5 cursor-pointer text-slate-400 hover:text-slate-300 transition-colors"
+          >
+            {showPassword ? <FaEyeSlash /> : <FaEye />}
+          </span>
+        </div>
       </div>
 
-      <button
-        type="button"
+      <Button
         onClick={handleSubmit}
         disabled={loading}
-        className="btn-primary w-full py-3 text-lg"
+        loading={loading}
+        className="w-full py-3 text-lg"
       >
-        {loading ? "Logging in..." : "Login"}
-      </button>
+        Login
+      </Button>
 
       <div className="text-center">
         <button

@@ -1,5 +1,5 @@
-const expreess = require("express");
-const userRouter = expreess.Router();
+const express = require("express");
+const userRouter = express.Router();
 const {
   createUser,
   verifyOTP,

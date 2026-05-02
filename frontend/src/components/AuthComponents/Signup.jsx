@@ -1,6 +1,9 @@
 import { useState, useRef } from "react";
 import { toast } from "react-toastify";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
+import Input from "../ui/Input";
+import Button from "../ui/Button";
+import api from "../../api/instances";
 
 const Signup = () => {
   const [signupData, setSignupData] = useState({
@@ -36,8 +39,8 @@ const Signup = () => {
   };
 
   const uploadToCloudinary = async (file) => {
-    const CLOUD_NAME = "rabiulsarkar";
-    const UPLOAD_PRESET = "chat-app";
+    const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || "rabiulsarkar";
+    const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || "chat-app";
     const formData = new FormData();
     formData.append("file", file);
     formData.append("upload_preset", UPLOAD_PRESET);
@@ -72,26 +75,21 @@ const Signup = () => {
         if (!profilePicUrl) throw new Error("Profile picture upload failed");
       }
 
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/api/user/signup`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...signupData, pic: profilePicUrl }),
-        }
-      );
+      const { data } = await api.post("/api/user/signup", {
+        ...signupData,
+        pic: profilePicUrl,
+      });
 
-      const result = await response.json();
-      if (result.success) {
+      if (data.success) {
         setPendingEmail(signupData.email);
         setStep("otp");
         toast.success("Verification code sent to your email!");
       } else {
-        toast.error(result.message || "Signup failed");
+        toast.error(data.message || "Signup failed");
       }
     } catch (err) {
       console.error("Signup Error:", err);
-      toast.error("An error occurred during signup");
+      toast.error(err.response?.data?.message || "An error occurred during signup");
     } finally {
       setSaving(false);
     }
@@ -133,33 +131,28 @@ const Signup = () => {
     setVerifying(true);
 
     try {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/api/user/verify-otp`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: pendingEmail, otp }),
-        }
-      );
+      const { data } = await api.post("/api/user/verify-otp", {
+        email: pendingEmail,
+        otp,
+      });
 
-      const result = await response.json();
-      if (result.success) {
+      if (data.success) {
         toast.success("Email verified! Account created successfully!");
         const saveUser = {
-          _id: result._id,
-          name: result.name,
-          email: result.email,
-          pic: result.pic,
-          token: result.token,
+          _id: data._id,
+          name: data.name,
+          email: data.email,
+          pic: data.pic,
+          token: data.token,
         };
         localStorage.setItem("userInfo", JSON.stringify(saveUser));
         window.location.href = "/chats";
       } else {
-        toast.error(result.message || "Verification failed");
+        toast.error(data.message || "Verification failed");
       }
     } catch (err) {
       console.error("Verify Error:", err);
-      toast.error("An error occurred during verification");
+      toast.error(err.response?.data?.message || "An error occurred during verification");
     } finally {
       setVerifying(false);
     }
@@ -168,24 +161,20 @@ const Signup = () => {
   const handleResendOtp = async () => {
     setSaving(true);
     try {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/api/user/signup`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...signupData, pic: pic ? await uploadToCloudinary(pic) : "", resend: true }),
-        }
-      );
+      const { data } = await api.post("/api/user/signup", {
+        ...signupData,
+        pic: pic ? await uploadToCloudinary(pic) : "",
+        resend: true,
+      });
 
-      const result = await response.json();
-      if (result.success) {
+      if (data.success) {
         toast.success("New verification code sent!");
         setOtp("");
       } else {
-        toast.error(result.message || "Failed to resend code");
+        toast.error(data.message || "Failed to resend code");
       }
     } catch (err) {
-      toast.error("Failed to resend code");
+      toast.error(err.response?.data?.message || "Failed to resend code");
     } finally {
       setSaving(false);
     }
@@ -230,23 +219,14 @@ const Signup = () => {
           ))}
         </div>
 
-        <button
+        <Button
           onClick={handleVerify}
           disabled={verifying || otp.length !== 6}
-          className="btn-primary w-full py-3 text-lg"
+          loading={verifying}
+          className="w-full py-3 text-lg"
         >
-          {verifying ? (
-            <span className="flex items-center justify-center gap-2">
-              <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-              Verifying...
-            </span>
-          ) : (
-            "Verify & Create Account"
-          )}
-        </button>
+          Verify & Create Account
+        </Button>
 
         <div className="flex items-center justify-between text-sm">
           <button
@@ -271,48 +251,48 @@ const Signup = () => {
     <form onSubmit={handleFormSubmit} className="space-y-5">
       <div className="flex flex-col gap-2">
         <label className="text-sm font-medium text-slate-300">Name</label>
-        <input
+        <Input
           type="text"
           name="name"
           value={signupData.name}
           onChange={handleChange}
           required
-          className="input-field"
           placeholder="Enter your name"
         />
       </div>
 
       <div className="flex flex-col gap-2">
         <label className="text-sm font-medium text-slate-300">Email</label>
-        <input
+        <Input
           type="email"
           name="email"
           value={signupData.email}
           onChange={handleChange}
           required
-          className="input-field"
           placeholder="Enter your email"
         />
       </div>
 
       <div className="flex flex-col gap-2 relative">
         <label className="text-sm font-medium text-slate-300">Password</label>
-        <input
-          type={showPassword ? "text" : "password"}
-          name="password"
-          value={signupData.password}
-          onChange={handleChange}
-          required
-          minLength={8}
-          className="input-field pr-12"
-          placeholder="Enter your password"
-        />
-        <span
-          className="absolute right-3 top-9 text-slate-400 cursor-pointer hover:text-slate-300 transition-colors"
-          onClick={() => setShowPassword((prev) => !prev)}
-        >
-          {showPassword ? <FaEyeSlash /> : <FaEye />}
-        </span>
+        <div className="relative">
+          <Input
+            type={showPassword ? "text" : "password"}
+            name="password"
+            value={signupData.password}
+            onChange={handleChange}
+            required
+            minLength={8}
+            placeholder="Enter your password"
+            className="pr-12"
+          />
+          <span
+            className="absolute right-3 top-2.5 text-slate-400 cursor-pointer hover:text-slate-300 transition-colors"
+            onClick={() => setShowPassword((prev) => !prev)}
+          >
+            {showPassword ? <FaEyeSlash /> : <FaEye />}
+          </span>
+        </div>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -332,39 +312,14 @@ const Signup = () => {
         By signing up, you agree to receive a verification email.
       </p>
 
-      <button
+      <Button
         type="submit"
         disabled={saving}
-        className={`w-full py-3 text-white rounded-lg transition-all duration-200 flex items-center justify-center gap-2 text-lg font-medium ${
-          saving
-            ? "bg-slate-600 cursor-not-allowed opacity-70"
-            : "btn-primary hover:shadow-lg hover:shadow-primary/25"
-        }`}
+        loading={saving}
+        className="w-full py-3 text-lg"
       >
-        {saving && (
-          <svg
-            className="animate-spin h-5 w-5 text-white"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-          >
-            <circle
-              className="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
-              stroke="currentColor"
-              strokeWidth="4"
-            />
-            <path
-              className="opacity-75"
-              fill="currentColor"
-              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-            />
-          </svg>
-        )}
-        {saving ? "Sending Code..." : "Continue"}
-      </button>
+        Continue
+      </Button>
     </form>
   );
 };

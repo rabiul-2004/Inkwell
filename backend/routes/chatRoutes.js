@@ -1,5 +1,5 @@
-const expreess = require("express");
-const chatRouter = expreess.Router();
+const express = require("express");
+const chatRouter = express.Router();
 const validateUser = require("../middlewares/validateUser");
 const {
   accessChat,

@@ -2,7 +2,9 @@ import { useState } from "react";
 import { ChatState } from "../../Context/ChatProvider";
 import { toast } from "react-toastify";
 import api from "../../api/instances";
-import { FaTimes } from "react-icons/fa";
+import Modal from "../ui/Modal";
+import Input from "../ui/Input";
+import Button from "../ui/Button";
 
 const GroupChatModal = ({ isOpen, onClose }) => {
   const { user, fetchChats, setSelectedChat } = ChatState();
@@ -68,129 +70,121 @@ const GroupChatModal = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-content max-h-[85vh] flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-slate-700">
-          <h2 className="font-bold text-xl text-slate-100">Create Group Chat</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-200 transition-colors">
-            <FaTimes />
-          </button>
-        </div>
+    <Modal isOpen={isOpen} onClose={onClose} title="Create Group Chat" size="lg">
+      {/* Group Name */}
+      <div className="mb-5">
+        <label className="block text-sm font-medium mb-2 text-slate-300">
+          Group Name
+        </label>
+        <Input
+          type="text"
+          value={groupName}
+          onChange={(e) => setGroupName(e.target.value)}
+          placeholder="Enter group name..."
+        />
+      </div>
 
-        {/* Group Name */}
-        <div className="p-5 border-b border-slate-700">
-          <label className="block text-sm font-medium mb-2 text-slate-300">Group Name</label>
-          <input
+      {/* User Search */}
+      <div className="mb-5">
+        <label className="block text-sm font-medium mb-2 text-slate-300">
+          Add Members
+        </label>
+        <div className="flex gap-2">
+          <Input
             type="text"
-            value={groupName}
-            onChange={(e) => setGroupName(e.target.value)}
-            placeholder="Enter group name..."
-            className="input-field"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={handleKeyPress}
+            placeholder="Search users..."
+            className="flex-1"
           />
+          <Button
+            onClick={handleSearch}
+            disabled={searchLoading}
+            loading={searchLoading}
+          >
+            Add
+          </Button>
         </div>
 
-        {/* User Search */}
-        <div className="p-5 border-b border-slate-700 flex-1 overflow-hidden flex flex-col">
-          <label className="block text-sm font-medium mb-2 text-slate-300">Add Members</label>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={handleKeyPress}
-              placeholder="Search users..."
-              className="input-field"
-            />
-            <button
-              onClick={handleSearch}
-              disabled={searchLoading}
-              className="btn-primary px-4"
-            >
-              {searchLoading ? "..." : "Add"}
-            </button>
-          </div>
-
-          {/* Selected users chips */}
-          {selectedUsers.length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-3">
-              {selectedUsers.map((u) => (
-                <span
-                  key={u._id}
-                  className="bg-primary/20 text-primary border border-primary/30 px-3 py-1.5 rounded-full text-sm flex items-center gap-2"
-                >
-                  {u.name}
-                  <button
-                    onClick={() => toggleUser(u)}
-                    className="text-primary hover:text-primary-light transition-colors"
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-
-          {/* Search results */}
-          <div className="mt-3 space-y-2 overflow-y-auto max-h-48">
-            {results.map((u) => (
-              <div
+        {/* Selected users chips */}
+        {selectedUsers.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-3">
+            {selectedUsers.map((u) => (
+              <span
                 key={u._id}
-                onClick={() => toggleUser(u)}
-                className={`p-3 border rounded-xl cursor-pointer flex items-center gap-3 transition-colors ${
-                  selectedUsers.find((x) => x._id === u._id)
-                    ? "bg-primary/10 border-primary/30"
-                    : "border-slate-700 hover:bg-slate-700/50"
-                }`}
+                className="bg-primary/20 text-primary border border-primary/30 px-3 py-1.5 rounded-full text-sm flex items-center gap-2"
               >
-                <div className="relative">
-                  <img
-                    src={u.pic}
-                    alt="avatar"
-                    className="w-10 h-10 rounded-xl ring-2 ring-slate-600"
-                  />
-                  {u.isOnline && (
-                    <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 rounded-full border-2 border-slate-800 shadow-lg" />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm text-slate-100 truncate">{u.name}</p>
-                  <p className="text-xs text-slate-400 truncate">
-                    {u.isOnline ? (
-                      <span className="text-green-400">Online</span>
-                    ) : u.lastSeen ? (
-                      `Last seen ${new Date(u.lastSeen).toLocaleDateString()}`
-                    ) : (
-                      u.email
-                    )}
-                  </p>
-                </div>
-                {selectedUsers.find((x) => x._id === u._id) && (
-                  <span className="text-primary text-lg">✓</span>
-                )}
-              </div>
+                {u.name}
+                <button
+                  onClick={() => toggleUser(u)}
+                  className="text-primary hover:text-primary-light transition-colors"
+                >
+                  ×
+                </button>
+              </span>
             ))}
           </div>
-        </div>
+        )}
 
-        {/* Footer */}
-        <div className="p-5 flex justify-end gap-3 border-t border-slate-700">
-          <button
-            onClick={onClose}
-            className="btn-secondary"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleCreate}
-            disabled={loading || selectedUsers.length < 2 || !groupName.trim()}
-            className="btn-primary"
-          >
-            {loading ? "Creating..." : "Create Group"}
-          </button>
+        {/* Search results */}
+        <div className="mt-3 space-y-2 overflow-y-auto max-h-48">
+          {results.map((u) => (
+            <div
+              key={u._id}
+              onClick={() => toggleUser(u)}
+              className={`p-3 border rounded-xl cursor-pointer flex items-center gap-3 transition-colors ${
+                selectedUsers.find((x) => x._id === u._id)
+                  ? "bg-primary/10 border-primary/30"
+                  : "border-slate-700 hover:bg-slate-700/50"
+              }`}
+            >
+              <div className="relative">
+                <img
+                  src={u.pic}
+                  alt="avatar"
+                  className="w-10 h-10 rounded-xl ring-2 ring-slate-600"
+                />
+                {u.isOnline && (
+                  <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 rounded-full border-2 border-slate-800 shadow-lg" />
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-sm text-slate-100 truncate">
+                  {u.name}
+                </p>
+                <p className="text-xs text-slate-400 truncate">
+                  {u.isOnline ? (
+                    <span className="text-green-400">Online</span>
+                  ) : u.lastSeen ? (
+                    `Last seen ${new Date(u.lastSeen).toLocaleDateString()}`
+                  ) : (
+                    u.email
+                  )}
+                </p>
+              </div>
+              {selectedUsers.find((x) => x._id === u._id) && (
+                <span className="text-primary text-lg">✓</span>
+              )}
+            </div>
+          ))}
         </div>
       </div>
-    </div>
+
+      {/* Footer */}
+      <div className="flex justify-end gap-3 pt-5 border-t border-slate-700">
+        <Button variant="secondary" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button
+          onClick={handleCreate}
+          disabled={loading || selectedUsers.length < 2 || !groupName.trim()}
+          loading={loading}
+        >
+          Create Group
+        </Button>
+      </div>
+    </Modal>
   );
 };
 

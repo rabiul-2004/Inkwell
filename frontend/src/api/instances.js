@@ -15,7 +15,8 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    // Only redirect on 401 if user is already logged in
+    if (error.response?.status === 401 && localStorage.getItem("userInfo")) {
       localStorage.removeItem("userInfo");
       window.location.href = "/login";
     }

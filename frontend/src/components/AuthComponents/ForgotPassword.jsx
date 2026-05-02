@@ -1,6 +1,10 @@
 import { useState, useRef } from "react";
 import { toast } from "react-toastify";
-import { FaEye, FaEyeSlash, FaTimes } from "react-icons/fa";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
+import Modal from "../ui/Modal";
+import Input from "../ui/Input";
+import Button from "../ui/Button";
+import api from "../../api/instances";
 
 const ForgotPassword = ({ isOpen, onClose }) => {
   const [step, setStep] = useState("email");
@@ -33,25 +37,17 @@ const ForgotPassword = ({ isOpen, onClose }) => {
     setSending(true);
 
     try {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/api/user/forgot-password`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email }),
-        }
-      );
+      const { data } = await api.post("/api/user/forgot-password", { email });
 
-      const result = await response.json();
-      if (result.success) {
+      if (data.success) {
         setPendingEmail(email);
         setStep("otp");
         toast.success("Verification code sent to your email!");
       } else {
-        toast.error(result.message || "Failed to send code");
+        toast.error(data.message || "Failed to send code");
       }
     } catch (err) {
-      toast.error("Failed to send code");
+      toast.error(err.response?.data?.message || "Failed to send code");
     } finally {
       setSending(false);
     }
@@ -60,24 +56,19 @@ const ForgotPassword = ({ isOpen, onClose }) => {
   const handleResendOtp = async () => {
     setSending(true);
     try {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/api/user/forgot-password`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: pendingEmail, resend: true }),
-        }
-      );
+      const { data } = await api.post("/api/user/forgot-password", {
+        email: pendingEmail,
+        resend: true,
+      });
 
-      const result = await response.json();
-      if (result.success) {
+      if (data.success) {
         toast.success("New verification code sent!");
         setOtp("");
       } else {
-        toast.error(result.message || "Failed to resend code");
+        toast.error(data.message || "Failed to resend code");
       }
     } catch (err) {
-      toast.error("Failed to resend code");
+      toast.error(err.response?.data?.message || "Failed to resend code");
     } finally {
       setSending(false);
     }
@@ -119,24 +110,19 @@ const ForgotPassword = ({ isOpen, onClose }) => {
     setVerifying(true);
 
     try {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/api/user/verify-reset-otp`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: pendingEmail, otp }),
-        }
-      );
+      const { data } = await api.post("/api/user/verify-reset-otp", {
+        email: pendingEmail,
+        otp,
+      });
 
-      const result = await response.json();
-      if (result.success) {
+      if (data.success) {
         setStep("reset");
         toast.success("OTP verified!");
       } else {
-        toast.error(result.message || "Verification failed");
+        toast.error(data.message || "Verification failed");
       }
     } catch (err) {
-      toast.error("Verification failed");
+      toast.error(err.response?.data?.message || "Verification failed");
     } finally {
       setVerifying(false);
     }
@@ -158,62 +144,49 @@ const ForgotPassword = ({ isOpen, onClose }) => {
     setResetting(true);
 
     try {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/api/user/reset-password`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: pendingEmail, otp, newPassword }),
-        }
-      );
+      const { data } = await api.post("/api/user/reset-password", {
+        email: pendingEmail,
+        otp,
+        newPassword,
+      });
 
-      const result = await response.json();
-      if (result.success) {
+      if (data.success) {
         toast.success("Password reset successfully!");
         setTimeout(() => {
           handleClose();
         }, 1500);
       } else {
-        toast.error(result.message || "Failed to reset password");
+        toast.error(data.message || "Failed to reset password");
       }
     } catch (err) {
-      toast.error("Failed to reset password");
+      toast.error(err.response?.data?.message || "Failed to reset password");
     } finally {
       setResetting(false);
     }
   };
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-content p-6">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="font-bold text-xl text-slate-100">Reset Password</h2>
-          <button onClick={handleClose} className="text-slate-400 hover:text-slate-200">
-            <FaTimes />
-          </button>
-        </div>
-
-        {step === "email" && (
-          <form onSubmit={handleSendOtp} className="space-y-4">
-            <p className="text-slate-400 text-sm">
-              Enter your email address and we'll send you a verification code.
-            </p>
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium text-slate-300">Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="input-field"
-                placeholder="Enter your email"
-              />
-            </div>
-            <button type="submit" disabled={sending} className="btn-primary w-full py-3">
-              {sending ? "Sending..." : "Send Verification Code"}
-            </button>
-          </form>
-        )}
+    <Modal isOpen={isOpen} onClose={handleClose} title="Reset Password">
+      {step === "email" && (
+        <form onSubmit={handleSendOtp} className="space-y-4">
+          <p className="text-slate-400 text-sm">
+            Enter your email address and we'll send you a verification code.
+          </p>
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium text-slate-300">Email</label>
+            <Input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              placeholder="Enter your email"
+            />
+          </div>
+          <Button type="submit" disabled={sending} loading={sending} className="w-full py-3">
+            Send Verification Code
+          </Button>
+        </form>
+      )}
 
         {step === "otp" && (
           <div className="space-y-6">
@@ -243,13 +216,14 @@ const ForgotPassword = ({ isOpen, onClose }) => {
               ))}
             </div>
 
-            <button
+            <Button
               onClick={handleVerifyOtp}
               disabled={verifying || otp.length !== 6}
-              className="btn-primary w-full py-3"
+              loading={verifying}
+              className="w-full py-3"
             >
-              {verifying ? "Verifying..." : "Verify OTP"}
-            </button>
+              Verify OTP
+            </Button>
 
             <div className="flex items-center justify-between text-sm">
               <button onClick={() => setStep("email")} className="text-slate-400 hover:text-slate-300">
@@ -270,49 +244,52 @@ const ForgotPassword = ({ isOpen, onClose }) => {
 
             <div className="flex flex-col gap-2 relative">
               <label className="text-sm font-medium text-slate-300">New Password</label>
-              <input
-                type={showPassword ? "text" : "password"}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                required
-                minLength={8}
-                className="input-field pr-12"
-                placeholder="Enter new password"
-              />
-              <span
-                className="absolute right-3 top-9 text-slate-400 cursor-pointer hover:text-slate-300"
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? <FaEyeSlash /> : <FaEye />}
-              </span>
+              <div className="relative">
+                <Input
+                  type={showPassword ? "text" : "password"}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                  minLength={8}
+                  placeholder="Enter new password"
+                  className="pr-12"
+                />
+                <span
+                  className="absolute right-3 top-2.5 text-slate-400 cursor-pointer hover:text-slate-300"
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? <FaEyeSlash /> : <FaEye />}
+                </span>
+              </div>
             </div>
 
             <div className="flex flex-col gap-2 relative">
               <label className="text-sm font-medium text-slate-300">Confirm Password</label>
-              <input
-                type={showConfirmPassword ? "text" : "password"}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                minLength={8}
-                className="input-field pr-12"
-                placeholder="Confirm new password"
-              />
-              <span
-                className="absolute right-3 top-9 text-slate-400 cursor-pointer hover:text-slate-300"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              >
-                {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
-              </span>
+              <div className="relative">
+                <Input
+                  type={showConfirmPassword ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                  minLength={8}
+                  placeholder="Confirm new password"
+                  className="pr-12"
+                />
+                <span
+                  className="absolute right-3 top-2.5 text-slate-400 cursor-pointer hover:text-slate-300"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                >
+                  {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
+                </span>
+              </div>
             </div>
 
-            <button type="submit" disabled={resetting} className="btn-primary w-full py-3">
-              {resetting ? "Resetting..." : "Reset Password"}
-            </button>
+            <Button type="submit" disabled={resetting} loading={resetting} className="w-full py-3">
+              Reset Password
+            </Button>
           </form>
         )}
-      </div>
-    </div>
+      </Modal>
   );
 };
 

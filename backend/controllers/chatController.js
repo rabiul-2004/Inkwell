@@ -1,5 +1,6 @@
 const Chat = require("../models/ChatModel");
 const User = require("../models/userModel");
+const { serializeChat, serializeChats } = require("../utils/serializeChat");
 
 const accessChat = async (req, res) => {
   const { userId } = req.body;
@@ -25,22 +26,7 @@ const accessChat = async (req, res) => {
   });
 
   if (isChat.length > 0) {
-    const chatObj = isChat[0].toObject();
-    // Convert Map to plain object for proper serialization
-    if (chatObj.unreadCount) {
-      const unreadCountObj = {};
-      if (typeof chatObj.unreadCount.forEach === "function") {
-        chatObj.unreadCount.forEach((value, key) => {
-          unreadCountObj[key] = value;
-        });
-      } else if (typeof chatObj.unreadCount === "object") {
-        Object.assign(unreadCountObj, chatObj.unreadCount);
-      }
-      chatObj.unreadCount = unreadCountObj;
-    } else {
-      chatObj.unreadCount = {};
-    }
-    return res.send(chatObj);
+    return res.send(serializeChat(isChat[0]));
   } else {
     let chatData = {
       chatName: "sender",
@@ -56,22 +42,7 @@ const accessChat = async (req, res) => {
         "-password"
       );
 
-      const chatObj = FullChat.toObject();
-      // Convert Map to plain object for proper serialization
-      if (chatObj.unreadCount) {
-        const unreadCountObj = {};
-        if (typeof chatObj.unreadCount.forEach === "function") {
-          chatObj.unreadCount.forEach((value, key) => {
-            unreadCountObj[key] = value;
-          });
-        } else if (typeof chatObj.unreadCount === "object") {
-          Object.assign(unreadCountObj, chatObj.unreadCount);
-        }
-        chatObj.unreadCount = unreadCountObj;
-      } else {
-        chatObj.unreadCount = {};
-      }
-      return res.send(chatObj);
+      return res.send(serializeChat(FullChat));
     } catch (error) {
       return res.send(error);
     }
@@ -93,29 +64,15 @@ const fetchAllChats = async (req, res) => {
       select: "name pic email",
     });
 
-    // Add online status to users in chats and properly serialize unreadCount
+    // Add online status to users in chats
     allChats = allChats.map((chat) => {
-      const chatObj = chat.toObject();
+      const chatObj = serializeChat(chat);
       if (chatObj.users) {
         chatObj.users = chatObj.users.map((user) => ({
           ...user,
           isOnline: user.isOnline || false,
           lastSeen: user.lastSeen || null,
         }));
-      }
-      // Convert Map to plain object for proper serialization
-      if (chatObj.unreadCount) {
-        const unreadCountObj = {};
-        if (typeof chatObj.unreadCount.forEach === "function") {
-          chatObj.unreadCount.forEach((value, key) => {
-            unreadCountObj[key] = value;
-          });
-        } else if (typeof chatObj.unreadCount === "object") {
-          Object.assign(unreadCountObj, chatObj.unreadCount);
-        }
-        chatObj.unreadCount = unreadCountObj;
-      } else {
-        chatObj.unreadCount = {};
       }
       return chatObj;
     });
@@ -162,22 +119,7 @@ const createGroupChat = async (req, res) => {
       .populate("users", "-password")
       .populate("groupAdmin", "-password");
 
-    const chatObj = fullGroupChat.toObject();
-    // Convert Map to plain object for proper serialization
-    if (chatObj.unreadCount) {
-      const unreadCountObj = {};
-      if (typeof chatObj.unreadCount.forEach === "function") {
-        chatObj.unreadCount.forEach((value, key) => {
-          unreadCountObj[key] = value;
-        });
-      } else if (typeof chatObj.unreadCount === "object") {
-        Object.assign(unreadCountObj, chatObj.unreadCount);
-      }
-      chatObj.unreadCount = unreadCountObj;
-    } else {
-      chatObj.unreadCount = {};
-    }
-    return res.json(chatObj);
+    return res.json(serializeChat(fullGroupChat));
   } catch (error) {
     console.error(error);
     return res.send(error);
@@ -234,22 +176,7 @@ const renameGroup = async (req, res) => {
         .json({ success: false, message: "Chat Not Found" });
     }
 
-    const chatObj = updatedChat.toObject();
-    // Convert Map to plain object for proper serialization
-    if (chatObj.unreadCount) {
-      const unreadCountObj = {};
-      if (typeof chatObj.unreadCount.forEach === "function") {
-        chatObj.unreadCount.forEach((value, key) => {
-          unreadCountObj[key] = value;
-        });
-      } else if (typeof chatObj.unreadCount === "object") {
-        Object.assign(unreadCountObj, chatObj.unreadCount);
-      }
-      chatObj.unreadCount = unreadCountObj;
-    } else {
-      chatObj.unreadCount = {};
-    }
-    return res.json(chatObj);
+    return res.json(serializeChat(updatedChat));
   } catch (error) {
     console.error(error);
   }
@@ -280,22 +207,7 @@ const addToGroup = async (req, res) => {
         .json({ success: false, message: "Chat Not Found" });
     }
 
-    const chatObj = updatedChat.toObject();
-    // Convert Map to plain object for proper serialization
-    if (chatObj.unreadCount) {
-      const unreadCountObj = {};
-      if (typeof chatObj.unreadCount.forEach === "function") {
-        chatObj.unreadCount.forEach((value, key) => {
-          unreadCountObj[key] = value;
-        });
-      } else if (typeof chatObj.unreadCount === "object") {
-        Object.assign(unreadCountObj, chatObj.unreadCount);
-      }
-      chatObj.unreadCount = unreadCountObj;
-    } else {
-      chatObj.unreadCount = {};
-    }
-    return res.json(chatObj);
+    return res.json(serializeChat(updatedChat));
   } catch (error) {
     console.error(error);
   }
@@ -326,22 +238,7 @@ const removeFromGroup = async (req, res) => {
         .json({ success: false, message: "Chat Not Found" });
     }
 
-    const chatObj = updatedChat.toObject();
-    // Convert Map to plain object for proper serialization
-    if (chatObj.unreadCount) {
-      const unreadCountObj = {};
-      if (typeof chatObj.unreadCount.forEach === "function") {
-        chatObj.unreadCount.forEach((value, key) => {
-          unreadCountObj[key] = value;
-        });
-      } else if (typeof chatObj.unreadCount === "object") {
-        Object.assign(unreadCountObj, chatObj.unreadCount);
-      }
-      chatObj.unreadCount = unreadCountObj;
-    } else {
-      chatObj.unreadCount = {};
-    }
-    return res.json(chatObj);
+    return res.json(serializeChat(updatedChat));
   } catch (error) {
     console.error(error);
   }

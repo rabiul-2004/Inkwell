@@ -53,8 +53,8 @@ const ChatProvider = ({ children }) => {
       });
       setMessages((prev) => [...prev, data]);
       if (socketRef.current) {
-        socketRef.current.emit("new_message", data);
-        socketRef.current.emit("stop_typing", { chatId });
+        socketRef.current.emit("newMessage", data);
+        socketRef.current.emit("stopTyping", { chatId });
       }
       // Update chat list with new message
       setChats((prev) => {
@@ -95,7 +95,7 @@ const ChatProvider = ({ children }) => {
 
   const emitStopTyping = useCallback((chatId) => {
     if (socketRef.current) {
-      socketRef.current.emit("stop_typing", { chatId });
+      socketRef.current.emit("stopTyping", { chatId });
     }
   }, []);
 
@@ -130,7 +130,7 @@ const ChatProvider = ({ children }) => {
       socket.emit("setup", user);
     });
 
-    socket.on("message_received", (newMessage) => {
+    socket.on("messageReceived", (newMessage) => {
       const userIdStr = user._id?.toString();
       const chatId = newMessage.chat._id;
 
@@ -168,7 +168,7 @@ const ChatProvider = ({ children }) => {
       }
     });
 
-    socket.on("user_typing", ({ chatId, userId }) => {
+    socket.on("userTyping", ({ chatId, userId }) => {
       if (selectedChat && selectedChat._id === chatId && userId !== user._id) {
         setTypingUsers((prev) => {
           if (prev.includes(userId)) return prev;
@@ -177,13 +177,13 @@ const ChatProvider = ({ children }) => {
       }
     });
 
-    socket.on("user_stop_typing", ({ chatId, userId }) => {
+    socket.on("userStopTyping", ({ chatId, userId }) => {
       if (selectedChat && selectedChat._id === chatId) {
         setTypingUsers((prev) => prev.filter((id) => id !== userId));
       }
     });
 
-    socket.on("user_online", ({ userId }) => {
+    socket.on("userOnline", ({ userId }) => {
       setOnlineUsers((prev) => new Set([...prev, userId]));
       // Update chats with new online status
       setChats((prev) =>
@@ -196,7 +196,7 @@ const ChatProvider = ({ children }) => {
       );
     });
 
-    socket.on("user_offline", ({ userId, lastSeen }) => {
+    socket.on("userOffline", ({ userId, lastSeen }) => {
       setOnlineUsers((prev) => {
         const newSet = new Set(prev);
         newSet.delete(userId);
@@ -221,11 +221,11 @@ const ChatProvider = ({ children }) => {
   useEffect(() => {
     if (!selectedChat || !socketRef.current) return;
 
-    socketRef.current.emit("join_chat", selectedChat._id);
+    socketRef.current.emit("joinChat", selectedChat._id);
 
     return () => {
       if (socketRef.current) {
-        socketRef.current.emit("leave_chat", selectedChat._id);
+        socketRef.current.emit("leaveChat", selectedChat._id);
       }
       setTypingUsers([]);
     };
