@@ -9,7 +9,6 @@ const notFound = (req, _res, next) => {
   next(new AppError(404, `Route ${req.method} ${req.originalUrl} not found`, "NOT_FOUND"));
 };
 
-// eslint-disable-next-line no-unused-vars
 const errorHandler = (error, req, res, _next) => {
   let status = 500;
   let message = "Something went wrong";

@@ -34,10 +34,7 @@ const ChatPage = () => {
         <MyChats />
         <ChatBox />
       </div>
-      <GroupChatModal
-        isOpen={isGroupModalOpen}
-        onClose={() => setIsGroupModalOpen(false)}
-      />
+      <GroupChatModal isOpen={isGroupModalOpen} onClose={() => setIsGroupModalOpen(false)} />
     </div>
   );
 };

@@ -8,17 +8,14 @@ const router = express.Router();
 
 const idBody = (shape) => z.object(shape).strict();
 
-const groupMembers = z.preprocess(
-  (value) => {
-    if (typeof value !== "string") return value;
-    try {
-      return JSON.parse(value);
-    } catch {
-      return null;
-    }
-  },
-  z.array(objectId).min(2, "Select at least two members").max(49),
-);
+const groupMembers = z.preprocess((value) => {
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}, z.array(objectId).min(2, "Select at least two members").max(49));
 
 router.post(
   "/accesschat",
@@ -31,9 +28,7 @@ router.get(
   "/fetchallchats",
   requireAuth,
   validate({
-    query: z
-      .object({ limit: z.coerce.number().int().min(1).max(100).default(100) })
-      .strict(),
+    query: z.object({ limit: z.coerce.number().int().min(1).max(100).default(100) }).strict(),
   }),
   controller.fetchAllChats,
 );

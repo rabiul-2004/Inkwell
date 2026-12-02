@@ -1,16 +1,10 @@
 import { ChatState } from "../../Context/ChatProvider";
 import { useState } from "react";
 import { toast } from "react-toastify";
-import api from "../../api/instances";
+import { userApi } from "../../features/users/api";
 
 const SideDrawer = ({ onGroupClick }) => {
-  const {
-    isDrawerOpen,
-    setIsDrawerOpen,
-    accessChat,
-    fetchChats,
-    setSelectedChat,
-  } = ChatState();
+  const { isDrawerOpen, setIsDrawerOpen, accessChat, fetchChats, setSelectedChat } = ChatState();
   const [search, setSearch] = useState("");
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -22,8 +16,8 @@ const SideDrawer = ({ onGroupClick }) => {
     if (!term) return;
     setLoading(true);
     try {
-      const { data } = await api.get("/api/user/getuser", { params: { search: term } });
-      setResults(Array.isArray(data) ? data : []);
+      const users = await userApi.search(term);
+      setResults(users);
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to search users");
     } finally {
@@ -53,10 +47,7 @@ const SideDrawer = ({ onGroupClick }) => {
     <>
       {/* Overlay */}
       {isDrawerOpen && (
-        <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
-          onClick={closeDrawer}
-        />
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40" onClick={closeDrawer} />
       )}
 
       {/* Drawer */}
@@ -87,11 +78,7 @@ const SideDrawer = ({ onGroupClick }) => {
               onKeyDown={handleKeyPress}
             />
           </div>
-          <button
-            className="btn-primary w-full"
-            onClick={handleSearch}
-            disabled={loading}
-          >
+          <button className="btn-primary w-full" onClick={handleSearch} disabled={loading}>
             {loading ? "Searching..." : "Search"}
           </button>
           <button
@@ -117,7 +104,10 @@ const SideDrawer = ({ onGroupClick }) => {
             >
               <div className="relative shrink-0">
                 <img
-                  src={u.pic || "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg"}
+                  src={
+                    u.pic ||
+                    "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg"
+                  }
                   alt=""
                   className="h-12 w-12 rounded-full ring-2 ring-slate-600"
                 />

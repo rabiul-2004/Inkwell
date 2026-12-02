@@ -18,7 +18,7 @@ const ensureIndexes = async ({ strict = false } = {}) => {
       await model.syncIndexes();
     } catch (error) {
       const message = `Could not sync indexes for ${model.modelName}: ${error.message}`;
-      if (strict) throw new Error(message);
+      if (strict) throw new Error(message, { cause: error });
       logger.warn(message);
     }
   }

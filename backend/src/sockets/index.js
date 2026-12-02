@@ -177,10 +177,7 @@ const initSockets = (io) => {
         socket.data.messageEvents.push(now);
 
         const data = messageSchema.parse(payload);
-        const message = await createMessage(
-          { ...data, senderId: user._id },
-          io,
-        );
+        const message = await createMessage({ ...data, senderId: user._id }, io);
         if (typeof ack === "function") ack({ ok: true, message });
       }),
     );

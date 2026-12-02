@@ -63,9 +63,7 @@ const mergeDuplicateDirectChats = async () => {
   let keyed = 0;
 
   for (const [key, chats] of groups) {
-    const keeper = chats
-      .slice()
-      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())[0];
+    const keeper = chats.slice().sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())[0];
 
     for (const chat of chats) {
       if (chat._id.equals(keeper._id)) continue;
@@ -85,10 +83,7 @@ const mergeDuplicateDirectChats = async () => {
 
 const invalidateSessions = async () => {
   const users = await User.updateMany({}, { $inc: { tokenVersion: 1 } });
-  const tokens = await RefreshToken.updateMany(
-    { revokedAt: null },
-    { revokedAt: new Date() },
-  );
+  const tokens = await RefreshToken.updateMany({ revokedAt: null }, { revokedAt: new Date() });
   return { users: users.modifiedCount, refreshTokens: tokens.modifiedCount };
 };
 

@@ -41,9 +41,7 @@ const schema = z.object({
     .string()
     .min(32)
     .default(
-      isTest
-        ? "test-only-access-secret-that-is-long-enough-1234"
-        : process.env.SECRET_KEY || "",
+      isTest ? "test-only-access-secret-that-is-long-enough-1234" : process.env.SECRET_KEY || "",
     ),
   REFRESH_TOKEN_PEPPER: z
     .string()

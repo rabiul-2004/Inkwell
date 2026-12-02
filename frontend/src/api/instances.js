@@ -12,7 +12,9 @@ import axios from "axios";
  * a stolen copy expires in minutes instead of days.
  */
 
-const baseURL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+
+const baseURL = API_URL;
 
 export const AUTH_EVENT = "inkwell:auth";
 

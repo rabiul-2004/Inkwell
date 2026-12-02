@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { ChatState } from "../../Context/ChatProvider";
 import { toast } from "react-toastify";
-import api from "../../api/instances";
+import { chatApi } from "../../features/chat/api";
+import { userApi } from "../../features/users/api";
 import Modal from "../ui/Modal";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
@@ -22,10 +23,8 @@ const GroupChatModal = ({ isOpen, onClose }) => {
     if (!term) return;
     setSearchLoading(true);
     try {
-      const { data } = await api.get("/api/user/getuser", { params: { search: term } });
-      setResults(
-        (Array.isArray(data) ? data : []).filter((candidate) => candidate._id !== user._id),
-      );
+      const users = await userApi.search(term);
+      setResults(users.filter((candidate) => candidate._id !== user._id));
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to search users");
     } finally {
@@ -42,9 +41,7 @@ const GroupChatModal = ({ isOpen, onClose }) => {
 
   const toggleUser = (u) => {
     setSelectedUsers((prev) =>
-      prev.find((x) => x._id === u._id)
-        ? prev.filter((x) => x._id !== u._id)
-        : [...prev, u]
+      prev.find((x) => x._id === u._id) ? prev.filter((x) => x._id !== u._id) : [...prev, u],
     );
   };
 
@@ -54,12 +51,12 @@ const GroupChatModal = ({ isOpen, onClose }) => {
 
     setLoading(true);
     try {
-      const { data } = await api.post("/api/chat/creategroupchat", {
-        chatName: groupName.trim(),
-        groupMembers: selectedUsers.map((member) => member._id),
-      });
+      const chat = await chatApi.createGroup(
+        groupName.trim(),
+        selectedUsers.map((member) => member._id),
+      );
       await fetchChats();
-      setSelectedChat(data);
+      setSelectedChat(chat);
       onClose();
       setGroupName("");
       setSearch("");
@@ -76,9 +73,7 @@ const GroupChatModal = ({ isOpen, onClose }) => {
     <Modal isOpen={isOpen} onClose={onClose} title="Create Group Chat" size="lg">
       {/* Group Name */}
       <div className="mb-5">
-        <label className="block text-sm font-medium mb-2 text-slate-300">
-          Group Name
-        </label>
+        <label className="block text-sm font-medium mb-2 text-slate-300">Group Name</label>
         <Input
           type="text"
           value={groupName}
@@ -89,9 +84,7 @@ const GroupChatModal = ({ isOpen, onClose }) => {
 
       {/* User Search */}
       <div className="mb-5">
-        <label className="block text-sm font-medium mb-2 text-slate-300">
-          Add Members
-        </label>
+        <label className="block text-sm font-medium mb-2 text-slate-300">Add Members</label>
         <div className="flex gap-2">
           <Input
             type="text"
@@ -101,11 +94,7 @@ const GroupChatModal = ({ isOpen, onClose }) => {
             placeholder="Search users..."
             className="flex-1"
           />
-          <Button
-            onClick={handleSearch}
-            disabled={searchLoading}
-            loading={searchLoading}
-          >
+          <Button onClick={handleSearch} disabled={searchLoading} loading={searchLoading}>
             Add
           </Button>
         </div>
@@ -158,9 +147,7 @@ const GroupChatModal = ({ isOpen, onClose }) => {
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-sm text-slate-100 truncate">
-                  {u.name}
-                </p>
+                <p className="font-medium text-sm text-slate-100 truncate">{u.name}</p>
                 <p className="text-xs text-slate-400 truncate">
                   {u.isOnline ? (
                     <span className="text-green-400">Online</span>
@@ -172,7 +159,9 @@ const GroupChatModal = ({ isOpen, onClose }) => {
                 </p>
               </div>
               {selectedUsers.find((x) => x._id === u._id) && (
-                <span className="text-primary text-lg" aria-hidden="true">✓</span>
+                <span className="text-primary text-lg" aria-hidden="true">
+                  ✓
+                </span>
               )}
             </button>
           ))}

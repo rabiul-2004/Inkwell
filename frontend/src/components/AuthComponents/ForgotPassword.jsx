@@ -4,7 +4,7 @@ import { FaEye, FaEyeSlash } from "react-icons/fa";
 import Modal from "../ui/Modal";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
-import api from "../../api/instances";
+import { authApi } from "../../features/auth/api";
 
 const ForgotPassword = ({ isOpen, onClose }) => {
   const [step, setStep] = useState("email");
@@ -43,7 +43,7 @@ const ForgotPassword = ({ isOpen, onClose }) => {
     setSending(true);
 
     try {
-      const { data } = await api.post("/api/auth/forgot-password", { email: email.trim() });
+      const data = await authApi.forgotPassword({ email: email.trim() });
       setPendingEmail(email.trim());
       setStep("otp");
       toast.success("If that account exists, a code is on its way");
@@ -58,7 +58,7 @@ const ForgotPassword = ({ isOpen, onClose }) => {
   const handleResendOtp = async () => {
     setSending(true);
     try {
-      const { data } = await api.post("/api/auth/forgot-password", {
+      const data = await authApi.forgotPassword({
         email: pendingEmail,
         resend: true,
       });
@@ -107,7 +107,7 @@ const ForgotPassword = ({ isOpen, onClose }) => {
     setVerifying(true);
 
     try {
-      await api.post("/api/auth/reset-password/verify", {
+      await authApi.verifyResetCode({
         email: pendingEmail,
         otp,
       });
@@ -134,7 +134,7 @@ const ForgotPassword = ({ isOpen, onClose }) => {
 
     setResetting(true);
     try {
-      await api.post("/api/auth/reset-password", {
+      await authApi.resetPassword({
         email: pendingEmail,
         otp,
         newPassword,

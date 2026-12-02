@@ -4,7 +4,8 @@ import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
-import api from "../../api/instances";
+import { authApi } from "../../features/auth/api";
+import { userApi } from "../../features/users/api";
 import { ChatState } from "../../Context/ChatProvider";
 
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
@@ -55,12 +56,7 @@ const Signup = () => {
    * Uploads through our API. The browser never sees a Cloudinary secret or a
    * reusable unsigned preset.
    */
-  const uploadAvatar = async (file) => {
-    const formData = new FormData();
-    formData.append("file", file);
-    const { data } = await api.post("/api/upload/avatar", formData);
-    return data.url;
-  };
+  const uploadAvatar = async (file) => userApi.uploadAvatar(file);
 
   const handleFormSubmit = async (event) => {
     event.preventDefault();
@@ -73,7 +69,7 @@ const Signup = () => {
         setPicUrl(avatarUrl);
       }
 
-      const { data } = await api.post("/api/auth/signup", {
+      const data = await authApi.signup({
         name: signupData.name.trim(),
         email: signupData.email.trim(),
         password: signupData.password,
@@ -129,7 +125,7 @@ const Signup = () => {
 
     setVerifying(true);
     try {
-      const { data } = await api.post("/api/auth/signup/verify", {
+      const data = await authApi.verifySignup({
         email: pendingEmail,
         otp,
       });
@@ -153,7 +149,7 @@ const Signup = () => {
         setPicUrl(avatarUrl);
       }
 
-      const { data } = await api.post("/api/auth/signup", {
+      const data = await authApi.signup({
         name: signupData.name.trim(),
         email: signupData.email.trim(),
         password: signupData.password,
@@ -321,11 +317,7 @@ const Signup = () => {
           ref={fileInputRef}
           className="w-full cursor-pointer rounded-lg border border-slate-600 bg-slate-700/50 p-3 text-sm transition-colors hover:bg-slate-700 file:mr-4 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-1 file:text-sm file:font-medium file:text-white hover:file:bg-primary-hover"
         />
-        {pic && (
-          <p className="text-xs text-slate-400">
-            {pic.name} — uploaded when you continue
-          </p>
-        )}
+        {pic && <p className="text-xs text-slate-400">{pic.name} — uploaded when you continue</p>}
       </div>
 
       <p className="text-xs text-slate-500">

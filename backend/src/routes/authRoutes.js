@@ -64,13 +64,23 @@ router.post("/refresh", controller.refresh);
 router.post("/logout", controller.logout);
 router.post("/logout-all", requireAuth, controller.logoutAll);
 router.get("/me", requireAuth, controller.me);
-router.post("/forgot-password", otpLimiter, validate({ body: forgotSchema }), controller.forgotPassword);
+router.post(
+  "/forgot-password",
+  otpLimiter,
+  validate({ body: forgotSchema }),
+  controller.forgotPassword,
+);
 router.post(
   "/reset-password/verify",
   authLimiter,
   validate({ body: resetVerifySchema }),
   controller.confirmResetOtp,
 );
-router.post("/reset-password", authLimiter, validate({ body: resetSchema }), controller.performReset);
+router.post(
+  "/reset-password",
+  authLimiter,
+  validate({ body: resetSchema }),
+  controller.performReset,
+);
 
 module.exports = router;

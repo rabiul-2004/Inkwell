@@ -55,11 +55,7 @@ const Header = () => {
             className="flex items-center rounded-full bg-linear-to-br from-primary to-primary-hover transition-all duration-200 hover:shadow-lg hover:shadow-primary/25 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-slate-900"
           >
             <div className="relative">
-              <img
-                src={user.pic || DEFAULT_AVATAR}
-                alt=""
-                className="h-10 w-10 rounded-full"
-              />
+              <img src={user.pic || DEFAULT_AVATAR} alt="" className="h-10 w-10 rounded-full" />
               <div className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-slate-800 bg-green-500 shadow-lg" />
             </div>
           </button>

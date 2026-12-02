@@ -19,11 +19,7 @@ const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/gi
  */
 const uploadAvatar = (buffer, mimetype) => {
   if (!config.uploadEnabled) {
-    throw new AppError(
-      503,
-      "Image uploads are not configured on this server",
-      "UPLOAD_DISABLED",
-    );
+    throw new AppError(503, "Image uploads are not configured on this server", "UPLOAD_DISABLED");
   }
   if (!ALLOWED_MIME.has(mimetype)) {
     throw new AppError(415, "Only JPEG, PNG, WebP, or GIF images are allowed", "INVALID_FILE_TYPE");

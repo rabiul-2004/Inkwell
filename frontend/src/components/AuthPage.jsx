@@ -16,7 +16,11 @@ const AuthPage = () => {
   return (
     <div className="flex min-h-screen items-center justify-center bg-linear-to-br from-slate-900 via-slate-800 to-slate-900 px-4">
       <div className="w-full max-w-[420px] rounded-3xl border border-slate-700 bg-slate-800/50 p-8 shadow-2xl backdrop-blur-xl">
-        <div className="mb-8 flex border-b border-slate-700" role="tablist" aria-label="Authentication">
+        <div
+          className="mb-8 flex border-b border-slate-700"
+          role="tablist"
+          aria-label="Authentication"
+        >
           <button
             type="button"
             role="tab"

@@ -1,16 +1,10 @@
-import { useEffect } from "react";
 import { ChatState } from "../../Context/ChatProvider";
 
 const DEFAULT_AVATAR =
   "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg";
 
 const MyChats = () => {
-  const { user, chats, fetchChats, selectedChat, setSelectedChat, markAsRead } =
-    ChatState();
-
-  useEffect(() => {
-    fetchChats();
-  }, [fetchChats]);
+  const { user, chats, selectedChat, setSelectedChat, markAsRead } = ChatState();
 
   const getOtherUser = (chat) =>
     chat.isGroupChat ? null : chat.users?.find((member) => member._id !== user._id);
@@ -20,8 +14,7 @@ const MyChats = () => {
     return getOtherUser(chat)?.name || "Unknown";
   };
 
-  const getUnreadCount = (chat) =>
-    user?._id ? chat.unreadCount?.[user._id] || 0 : 0;
+  const getUnreadCount = (chat) => (user?._id ? chat.unreadCount?.[user._id] || 0 : 0);
 
   const handleChatClick = (chat) => {
     setSelectedChat(chat);
@@ -78,9 +71,7 @@ const MyChats = () => {
                   </div>
                   {chat.latestMessage && (
                     <p className="truncate text-sm text-slate-400">
-                      {chat.latestMessage.sender?.name
-                        ? `${chat.latestMessage.sender.name}: `
-                        : ""}
+                      {chat.latestMessage.sender?.name ? `${chat.latestMessage.sender.name}: ` : ""}
                       {chat.latestMessage.content}
                     </p>
                   )}

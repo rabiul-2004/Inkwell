@@ -4,7 +4,6 @@ const { requireAuth } = require("../middlewares/auth");
 const { validate, objectId } = require("../middlewares/validate");
 const { searchLimiter } = require("../middlewares/rateLimit");
 const controller = require("../controllers/userController");
-const authController = require("../controllers/authController");
 const authRoutes = require("./authRoutes");
 
 const router = express.Router();

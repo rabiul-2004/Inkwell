@@ -27,9 +27,7 @@ const signup = async (payload) => {
 
 const createAccount = async (payload) => {
   const otp = await signup(payload);
-  const response = await api
-    .post("/api/auth/signup/verify")
-    .send({ email: payload.email, otp });
+  const response = await api.post("/api/auth/signup/verify").send({ email: payload.email, otp });
   expect(response.status).toBe(201);
   return {
     ...response.body.user,
@@ -65,9 +63,7 @@ afterAll(async () => {
 
 describe("auth", () => {
   it("rejects NoSQL injection and malformed bodies", async () => {
-    const injection = await api
-      .post("/api/auth/login")
-      .send({ email: { $ne: null }, password });
+    const injection = await api.post("/api/auth/login").send({ email: { $ne: null }, password });
     expect(injection.status).toBe(422);
 
     const junk = await api.post("/api/auth/login").send({ email: "a@b.co", password, extra: 1 });
@@ -80,18 +76,16 @@ describe("auth", () => {
     expect(account.accessToken).toBeTruthy();
     expect(account.password).toBeUndefined();
 
-    const me = await api
-      .get("/api/auth/me")
-      .set("Authorization", `Bearer ${account.accessToken}`);
+    const me = await api.get("/api/auth/me").set("Authorization", `Bearer ${account.accessToken}`);
     expect(me.status).toBe(200);
     expect(me.body.user.email).toBe("alice@example.test");
   });
 
   it("returns 401 for invalid or missing tokens", async () => {
     expect((await api.get("/api/auth/me")).status).toBe(401);
-    expect(
-      (await api.get("/api/auth/me").set("Authorization", "Bearer nonsense")).status,
-    ).toBe(401);
+    expect((await api.get("/api/auth/me").set("Authorization", "Bearer nonsense")).status).toBe(
+      401,
+    );
   });
 
   it("rotates refresh tokens and revokes the session on logout", async () => {
@@ -107,9 +101,7 @@ describe("auth", () => {
 
     const logout = await api.post("/api/auth/logout").set("Cookie", rotatedCookie);
     expect(logout.status).toBe(200);
-    expect(
-      (await api.post("/api/auth/refresh").set("Cookie", rotatedCookie)).status,
-    ).toBe(401);
+    expect((await api.post("/api/auth/refresh").set("Cookie", rotatedCookie)).status).toBe(401);
   });
 
   it("logs in with the correct password only", async () => {
@@ -118,9 +110,7 @@ describe("auth", () => {
       .send({ email: "alice@example.test", password: "wrong-password" });
     expect(bad.status).toBe(401);
 
-    const good = await api
-      .post("/api/auth/login")
-      .send({ email: "ALICE@example.test", password });
+    const good = await api.post("/api/auth/login").send({ email: "ALICE@example.test", password });
     expect(good.status).toBe(200);
     expect(good.body.accessToken).toBeTruthy();
     expect(good.body.user.password).toBeUndefined();
@@ -254,9 +244,7 @@ describe("password reset", () => {
   it("requires a verified code and invalidates existing sessions", async () => {
     const account = await createAccount(user("Reset", "reset@example.test"));
 
-    const requestReset = await api
-      .post("/api/auth/forgot-password")
-      .send({ email: account.email });
+    const requestReset = await api.post("/api/auth/forgot-password").send({ email: account.email });
     expect(requestReset.status).toBe(200);
     const otp = requestReset.body.devOtp;
     expect(otp).toMatch(/^\d{6}$/);
@@ -277,14 +265,10 @@ describe("password reset", () => {
     expect(reset.status).toBe(200);
 
     // The access token captured before the reset no longer works.
-    const me = await api
-      .get("/api/auth/me")
-      .set("Authorization", `Bearer ${account.accessToken}`);
+    const me = await api.get("/api/auth/me").set("Authorization", `Bearer ${account.accessToken}`);
     expect(me.status).toBe(401);
 
-    const oldLogin = await api
-      .post("/api/auth/login")
-      .send({ email: account.email, password });
+    const oldLogin = await api.post("/api/auth/login").send({ email: account.email, password });
     expect(oldLogin.status).toBe(401);
 
     const newLogin = await api

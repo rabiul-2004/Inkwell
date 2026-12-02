@@ -3,11 +3,7 @@ const User = require("../models/User");
 const { config } = require("../config/env");
 const AppError = require("../utils/AppError");
 const { publicUser } = require("../utils/serialize");
-const {
-  signAccessToken,
-  generateRefreshToken,
-  hashRefreshToken,
-} = require("../utils/tokens");
+const { signAccessToken, generateRefreshToken, hashRefreshToken } = require("../utils/tokens");
 
 const cookieOptions = () => ({
   httpOnly: true,
@@ -23,7 +19,7 @@ const setRefreshCookie = (res, token) => {
 };
 
 const clearRefreshCookie = (res) => {
-  const { maxAge, ...options } = cookieOptions();
+  const { maxAge: _maxAge, ...options } = cookieOptions();
   res.clearCookie(config.cookie.name, options);
 };
 

@@ -88,7 +88,9 @@ const createGroupChat = async (creator, { chatName, groupMembers }) => {
     isGroupChat: true,
     users: [creator._id, ...memberIds],
     groupAdmin: creator._id,
-    unreadCount: Object.fromEntries(memberIds.map((id) => [id, 0]).concat([[creator._id.toString(), 0]])),
+    unreadCount: Object.fromEntries(
+      memberIds.map((id) => [id, 0]).concat([[creator._id.toString(), 0]]),
+    ),
   });
 
   return serializeChat(await findById(chat._id));
@@ -184,10 +186,7 @@ const transferAdmin = async (userId, { chatId, memberId }) => {
 
 const markAsRead = async (userId, chatId) => {
   await assertMember(chatId, userId);
-  await Chat.updateOne(
-    { _id: chatId, users: userId },
-    { $set: { [`unreadCount.${userId}`]: 0 } },
-  );
+  await Chat.updateOne({ _id: chatId, users: userId }, { $set: { [`unreadCount.${userId}`]: 0 } });
   return { success: true };
 };
 

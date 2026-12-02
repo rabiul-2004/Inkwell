@@ -6,7 +6,7 @@ import { ChatState } from "../../Context/ChatProvider";
 import ForgotPassword from "./ForgotPassword";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
-import api from "../../api/instances";
+import { authApi } from "../../features/auth/api";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -36,7 +36,7 @@ const Login = () => {
 
     setLoading(true);
     try {
-      const { data } = await api.post("/api/auth/login", {
+      const data = await authApi.login({
         email: loginData.email.trim(),
         password: loginData.password,
       });
@@ -109,10 +109,7 @@ const Login = () => {
         </button>
       </div>
 
-      <ForgotPassword
-        isOpen={showForgotPassword}
-        onClose={() => setShowForgotPassword(false)}
-      />
+      <ForgotPassword isOpen={showForgotPassword} onClose={() => setShowForgotPassword(false)} />
     </form>
   );
 };

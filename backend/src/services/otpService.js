@@ -4,11 +4,7 @@ const User = require("../models/User");
 const { config } = require("../config/env");
 const logger = require("../lib/logger");
 const AppError = require("../utils/AppError");
-const {
-  generateOtp,
-  hashOtp,
-  safeEqual,
-} = require("../utils/tokens");
+const { generateOtp, hashOtp, safeEqual } = require("../utils/tokens");
 const { sendSignupOtpEmail, sendResetOtpEmail } = require("../lib/email");
 const { issueSession } = require("./authService");
 const { publicUser } = require("../utils/serialize");
@@ -16,8 +12,7 @@ const { publicUser } = require("../utils/serialize");
 const OTP_TTL_MS = config.auth.otpTtlMinutes * 60 * 1000;
 const COOLDOWN_MS = config.auth.otpResendCooldownSeconds * 1000;
 
-const invalidCode = () =>
-  new AppError(400, "Invalid or expired verification code", "INVALID_OTP");
+const invalidCode = () => new AppError(400, "Invalid or expired verification code", "INVALID_OTP");
 
 const ensureResendAllowed = (existing, resend) => {
   const now = Date.now();
@@ -34,9 +29,7 @@ const ensureResendAllowed = (existing, resend) => {
   }
   if (existing && resend && existing.lastSentAt.getTime() + COOLDOWN_MS > now) {
     throw new AppError(429, "Please wait before requesting another code", "OTP_COOLDOWN", {
-      retryAfterSeconds: Math.ceil(
-        (existing.lastSentAt.getTime() + COOLDOWN_MS - now) / 1000,
-      ),
+      retryAfterSeconds: Math.ceil((existing.lastSentAt.getTime() + COOLDOWN_MS - now) / 1000),
     });
   }
   return true;
@@ -87,7 +80,7 @@ const deliverOtp = async ({ email, purpose, pendingUser }) => {
   return {};
 };
 
-const requestSignupOtp = async ({ name, email, password, pic, resend }, req, res) => {
+const requestSignupOtp = async ({ name, email, password, pic, resend }, _req, _res) => {
   const normalizedEmail = email.toLowerCase();
   const existingUser = await User.findOne({ email: normalizedEmail });
   if (existingUser) {

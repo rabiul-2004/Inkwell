@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChatState } from "../../Context/ChatProvider";
 import { FaEllipsisV, FaPaperPlane } from "react-icons/fa";
 import { toast } from "react-toastify";
-import api from "../../api/instances";
+import { chatApi } from "../../features/chat/api";
 
 const DEFAULT_AVATAR =
   "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg";
@@ -118,11 +118,8 @@ const ChatBox = () => {
   const handleRename = async () => {
     if (!newGroupName.trim()) return;
     try {
-      const { data } = await api.put("/api/chat/renamegroupchat", {
-        chatId: selectedChat._id,
-        chatName: newGroupName.trim(),
-      });
-      setSelectedChat(data);
+      const chat = await chatApi.rename(selectedChat._id, newGroupName.trim());
+      setSelectedChat(chat);
       setShowRename(false);
       setNewGroupName("");
       await fetchChats();
@@ -133,10 +130,7 @@ const ChatBox = () => {
 
   const handleLeaveGroup = async () => {
     try {
-      await api.put("/api/chat/removefromgroup", {
-        chatId: selectedChat._id,
-        userId: user._id,
-      });
+      await chatApi.removeMember(selectedChat._id, user._id);
       setSelectedChat(null);
       setShowGroupMenu(false);
       await fetchChats();
@@ -161,9 +155,7 @@ const ChatBox = () => {
     ? null
     : selectedChat.users?.find((member) => member._id !== user._id);
 
-  const chatName = selectedChat.isGroupChat
-    ? selectedChat.chatName
-    : otherUser?.name || "Unknown";
+  const chatName = selectedChat.isGroupChat ? selectedChat.chatName : otherUser?.name || "Unknown";
   const isAdmin = selectedChat.groupAdmin?._id === user._id;
 
   return (
@@ -200,9 +192,7 @@ const ChatBox = () => {
               </p>
             )}
             {selectedChat.isGroupChat && (
-              <p className="text-xs text-slate-400">
-                {selectedChat.users?.length || 0} members
-              </p>
+              <p className="text-xs text-slate-400">{selectedChat.users?.length || 0} members</p>
             )}
           </div>
         </div>
@@ -258,9 +248,7 @@ const ChatBox = () => {
         {loadingMessages ? (
           <p className="text-center text-slate-400">Loading messages...</p>
         ) : messages.length === 0 ? (
-          <p className="mt-8 text-center text-sm text-slate-500">
-            No messages yet. Say hello 👋
-          </p>
+          <p className="mt-8 text-center text-sm text-slate-500">No messages yet. Say hello 👋</p>
         ) : (
           messages.map((message, index) => {
             const senderId = message.sender?._id || message.sender;
@@ -286,16 +274,10 @@ const ChatBox = () => {
                     }`}
                   >
                     {!isMe && message.sender?.name && (
-                      <p className="mb-1 text-xs font-medium text-primary">
-                        {message.sender.name}
-                      </p>
+                      <p className="mb-1 text-xs font-medium text-primary">{message.sender.name}</p>
                     )}
                     <p className="whitespace-pre-wrap break-words">{message.content}</p>
-                    <p
-                      className={`mt-1 text-xs ${
-                        isMe ? "text-indigo-200" : "text-slate-400"
-                      }`}
-                    >
+                    <p className={`mt-1 text-xs ${isMe ? "text-indigo-200" : "text-slate-400"}`}>
                       {new Date(message.createdAt).toLocaleTimeString([], {
                         hour: "2-digit",
                         minute: "2-digit",
