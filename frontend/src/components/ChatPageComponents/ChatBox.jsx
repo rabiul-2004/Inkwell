@@ -1,15 +1,53 @@
 import { useEffect, useRef, useState } from "react";
 import { ChatState } from "../../Context/ChatProvider";
-import { FaPaperPlane, FaInfoCircle, FaEllipsisV } from "react-icons/fa";
+import { FaEllipsisV, FaPaperPlane } from "react-icons/fa";
 import { toast } from "react-toastify";
 import api from "../../api/instances";
+
+const DEFAULT_AVATAR =
+  "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg";
+
+const formatLastSeen = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  const diffMinutes = Math.floor((Date.now() - date.getTime()) / 60000);
+
+  if (diffMinutes < 1) return "just now";
+  if (diffMinutes < 60) return `${diffMinutes}m ago`;
+  if (diffMinutes < 1440) return `${Math.floor(diffMinutes / 60)}h ago`;
+  if (diffMinutes < 10080) return `${Math.floor(diffMinutes / 1440)}d ago`;
+
+  return date.toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "short",
+    year: date.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined,
+  });
+};
+
+const formatDateLabel = (value) => {
+  const date = new Date(value);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+
+  if (date.toDateString() === today.toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+
+  return date.toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "short",
+    year: date.getFullYear() !== today.getFullYear() ? "numeric" : undefined,
+  });
+};
+
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 
 const ChatBox = () => {
   const {
     user,
     selectedChat,
+    setSelectedChat,
     messages,
-    setMessages,
     loadingMessages,
     sendingMessage,
     typingUsers,
@@ -29,20 +67,21 @@ const ChatBox = () => {
   const menuRef = useRef(null);
 
   useEffect(() => {
-    if (selectedChat) {
+    if (selectedChat?._id) {
       fetchMessages(selectedChat._id);
-    } else {
-      setMessages([]);
     }
-  }, [selectedChat, fetchMessages, setMessages]);
+    return () => {
+      clearTimeout(typingTimeoutRef.current);
+    };
+  }, [selectedChat?._id, fetchMessages]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
   useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) {
+    const handleClickOutside = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
         setShowGroupMenu(false);
       }
     };
@@ -51,27 +90,29 @@ const ChatBox = () => {
   }, []);
 
   const handleSend = async () => {
-    if (!newMessage.trim() || !selectedChat) return;
-    await sendMessage(selectedChat._id, newMessage.trim());
-    setNewMessage("");
+    const content = newMessage.trim();
+    if (!content || !selectedChat) return;
+
+    const sent = await sendMessage(selectedChat._id, content, crypto.randomUUID?.());
+    if (sent) setNewMessage("");
+    clearTimeout(typingTimeoutRef.current);
+    emitStopTyping(selectedChat._id);
   };
 
-  const handleKeyPress = (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
+  const handleKeyDown = (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
       handleSend();
     }
   };
 
-  const handleInputChange = (e) => {
-    setNewMessage(e.target.value);
-    if (selectedChat) {
-      emitTyping(selectedChat._id);
-      clearTimeout(typingTimeoutRef.current);
-      typingTimeoutRef.current = setTimeout(() => {
-        emitStopTyping(selectedChat._id);
-      }, 3000);
-    }
+  const handleInputChange = (event) => {
+    setNewMessage(event.target.value);
+    if (!selectedChat) return;
+
+    emitTyping(selectedChat._id);
+    clearTimeout(typingTimeoutRef.current);
+    typingTimeoutRef.current = setTimeout(() => emitStopTyping(selectedChat._id), 3000);
   };
 
   const handleRename = async () => {
@@ -81,14 +122,12 @@ const ChatBox = () => {
         chatId: selectedChat._id,
         chatName: newGroupName.trim(),
       });
+      setSelectedChat(data);
       setShowRename(false);
       setNewGroupName("");
-      // Update selectedChat in place (triggers re-render via reference)
-      selectedChat.chatName = data.chatName;
-      setMessages([...messages]);
       await fetchChats();
     } catch (error) {
-      toast.error("Failed to rename group");
+      toast.error(error.response?.data?.message || "Failed to rename group");
     }
   };
 
@@ -98,144 +137,116 @@ const ChatBox = () => {
         chatId: selectedChat._id,
         userId: user._id,
       });
+      setSelectedChat(null);
       setShowGroupMenu(false);
       await fetchChats();
-      window.location.reload();
+      toast.success("You left the group");
     } catch (error) {
-      toast.error("Failed to leave group");
+      toast.error(error.response?.data?.message || "Failed to leave group");
     }
   };
 
   if (!selectedChat) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-slate-800/30 rounded-xl">
+      <div className="flex flex-1 items-center justify-center rounded-xl bg-slate-800/30">
         <div className="text-center">
-          <p className="text-slate-400 text-lg">Select a chat to start messaging</p>
-          <p className="text-slate-500 text-sm mt-2">💬</p>
+          <p className="text-lg text-slate-400">Select a chat to start messaging</p>
+          <p className="mt-2 text-sm text-slate-500">💬</p>
         </div>
       </div>
     );
   }
 
-  const chatName = selectedChat.isGroupChat
-    ? selectedChat.chatName
-    : selectedChat.users?.find((u) => u._id !== user._id)?.name || "Unknown";
-
   const otherUser = selectedChat.isGroupChat
     ? null
-    : selectedChat.users?.find((u) => u._id !== user._id);
+    : selectedChat.users?.find((member) => member._id !== user._id);
 
-  const isOtherUserOnline = otherUser?.isOnline || false;
-  const lastSeen = otherUser?.lastSeen;
-
-  const formatLastSeen = (date) => {
-    if (!date) return "";
-    const lastSeenDate = new Date(date);
-    const now = new Date();
-    const diffMs = now - lastSeenDate;
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-
-    if (diffMins < 1) return "Just now";
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffDays === 1) return "Yesterday";
-    if (diffDays < 7) return `${diffDays}d ago`;
-
-    return lastSeenDate.toLocaleDateString("en-US", {
-      day: "numeric",
-      month: "short",
-      year: lastSeenDate.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
-    });
-  };
-
+  const chatName = selectedChat.isGroupChat
+    ? selectedChat.chatName
+    : otherUser?.name || "Unknown";
   const isAdmin = selectedChat.groupAdmin?._id === user._id;
 
-  // Date helper functions
-  const getMessageDate = (createdAt) => {
-    const date = new Date(createdAt);
-    return date.toDateString();
-  };
-
-  const formatDate = (dateString) => {
-    const today = new Date().toDateString();
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayString = yesterday.toDateString();
-
-    if (dateString === today) return "Today";
-    if (dateString === yesterdayString) return "Yesterday";
-
-    const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
-      day: "numeric",
-      month: "short",
-      year: date.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined,
-    });
-  };
-
-  const isSameDate = (date1, date2) => {
-    return new Date(date1).toDateString() === new Date(date2).toDateString();
-  };
-
   return (
-    <div className="flex-1 bg-slate-800/50 border border-slate-700 rounded-xl flex flex-col">
-      {/* Header */}
-      <div className="p-4 border-b border-slate-700 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          {!selectedChat.isGroupChat && otherUser && (
-            <div className="relative">
+    <div className="flex flex-1 flex-col rounded-xl border border-slate-700 bg-slate-800/50">
+      <div className="flex items-center justify-between border-b border-slate-700 p-4">
+        <div className="flex min-w-0 items-center gap-3">
+          {selectedChat.isGroupChat ? (
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary to-primary-hover font-bold text-white">
+              {chatName?.[0]?.toUpperCase() || "G"}
+            </div>
+          ) : (
+            <div className="relative shrink-0">
               <img
-                src={otherUser.pic || "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg"}
-                alt="avatar"
-                className="w-10 h-10 rounded-full ring-2 ring-slate-600"
+                src={otherUser?.pic || DEFAULT_AVATAR}
+                alt=""
+                className="h-10 w-10 rounded-full ring-2 ring-slate-600"
               />
-              {isOtherUserOnline && (
-                <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-slate-800 shadow-lg" />
+              {otherUser?.isOnline && (
+                <div className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-slate-800 bg-green-500 shadow-lg" />
               )}
             </div>
           )}
-          <div>
-            <span className="text-slate-100 font-bold text-lg">{chatName}</span>
+          <div className="min-w-0">
+            <p className="truncate text-lg font-bold text-slate-100">{chatName}</p>
             {!selectedChat.isGroupChat && otherUser && (
               <p className="text-xs text-slate-400">
-                {isOtherUserOnline ? (
+                {otherUser.isOnline ? (
                   <span className="text-green-400">Online</span>
-                ) : lastSeen ? (
-                  `Last seen ${formatLastSeen(lastSeen)}`
+                ) : otherUser.lastSeen ? (
+                  `Last seen ${formatLastSeen(otherUser.lastSeen)}`
                 ) : (
                   ""
                 )}
               </p>
             )}
+            {selectedChat.isGroupChat && (
+              <p className="text-xs text-slate-400">
+                {selectedChat.users?.length || 0} members
+              </p>
+            )}
           </div>
         </div>
+
         {selectedChat.isGroupChat && (
           <div ref={menuRef} className="relative">
             <button
+              type="button"
               onClick={() => setShowGroupMenu((prev) => !prev)}
-              className="p-2 hover:bg-slate-700 rounded-lg transition-colors text-slate-400 hover:text-slate-200"
+              aria-label="Group options"
+              aria-haspopup="menu"
+              aria-expanded={showGroupMenu}
+              className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-700 hover:text-slate-200"
             >
               <FaEllipsisV />
             </button>
             {showGroupMenu && (
-              <div className="absolute right-0 mt-1 w-44 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl z-10 overflow-hidden">
+              <div
+                role="menu"
+                className="absolute right-0 z-10 mt-1 w-48 overflow-hidden rounded-xl border border-slate-700 bg-slate-800 shadow-2xl"
+              >
+                {isAdmin && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setNewGroupName(chatName);
+                      setShowRename(true);
+                      setShowGroupMenu(false);
+                    }}
+                    className="w-full px-4 py-2.5 text-left text-sm text-slate-300 transition-colors hover:bg-slate-700"
+                  >
+                    Rename Group
+                  </button>
+                )}
                 <button
-                  onClick={() => {
-                    setNewGroupName(chatName);
-                    setShowRename(true);
-                    setShowGroupMenu(false);
-                  }}
-                  className="w-full text-left px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-700 transition-colors"
-                >
-                  Rename Group
-                </button>
-                <button
+                  type="button"
+                  role="menuitem"
                   onClick={handleLeaveGroup}
-                  className="w-full text-left px-4 py-2.5 text-sm text-red-400 hover:bg-slate-700 hover:text-red-300 transition-colors"
+                  disabled={isAdmin}
+                  title={isAdmin ? "Transfer ownership before leaving" : undefined}
+                  className="w-full px-4 py-2.5 text-left text-sm text-red-400 transition-colors hover:bg-slate-700 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Leave Group
+                  {isAdmin ? "Transfer ownership first" : "Leave Group"}
                 </button>
               </div>
             )}
@@ -243,44 +254,49 @@ const ChatBox = () => {
         )}
       </div>
 
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+      <div className="flex-1 space-y-3 overflow-y-auto p-4">
         {loadingMessages ? (
           <p className="text-center text-slate-400">Loading messages...</p>
+        ) : messages.length === 0 ? (
+          <p className="mt-8 text-center text-sm text-slate-500">
+            No messages yet. Say hello 👋
+          </p>
         ) : (
-          messages.map((msg, index) => {
-            const isMe = msg.sender._id === user._id;
+          messages.map((message, index) => {
+            const senderId = message.sender?._id || message.sender;
+            const isMe = senderId === user._id;
             const showDateSeparator =
-              index === 0 || !isSameDate(msg.createdAt, messages[index - 1].createdAt);
-            const messageDate = getMessageDate(msg.createdAt);
+              index === 0 || !sameDay(message.createdAt, messages[index - 1].createdAt);
 
             return (
-              <div key={msg._id}>
-                {/* Date Separator */}
+              <div key={message._id || `${message.createdAt}-${index}`}>
                 {showDateSeparator && (
-                  <div className="flex items-center justify-center my-4">
-                    <div className="bg-slate-700/50 text-slate-400 text-xs px-3 py-1 rounded-full">
-                      {formatDate(messageDate)}
+                  <div className="my-4 flex items-center justify-center">
+                    <div className="rounded-full bg-slate-700/50 px-3 py-1 text-xs text-slate-400">
+                      {formatDateLabel(message.createdAt)}
                     </div>
                   </div>
                 )}
-                {/* Message */}
                 <div className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
                   <div
-                    className={`max-w-xs md:max-w-md px-4 py-2.5 rounded-2xl ${
+                    className={`max-w-xs rounded-2xl px-4 py-2.5 md:max-w-md ${
                       isMe
                         ? "bg-linear-to-br from-primary to-primary-hover text-white"
                         : "bg-slate-700 text-slate-100"
                     }`}
                   >
-                    {!isMe && (
-                      <p className="text-xs font-medium mb-1 text-primary">
-                        {msg.sender.name}
+                    {!isMe && message.sender?.name && (
+                      <p className="mb-1 text-xs font-medium text-primary">
+                        {message.sender.name}
                       </p>
                     )}
-                    <p>{msg.content}</p>
-                    <p className={`text-xs mt-1 ${isMe ? "text-indigo-200" : "text-slate-400"}`}>
-                      {new Date(msg.createdAt).toLocaleTimeString([], {
+                    <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                    <p
+                      className={`mt-1 text-xs ${
+                        isMe ? "text-indigo-200" : "text-slate-400"
+                      }`}
+                    >
+                      {new Date(message.createdAt).toLocaleTimeString([], {
                         hour: "2-digit",
                         minute: "2-digit",
                       })}
@@ -292,54 +308,51 @@ const ChatBox = () => {
           })
         )}
         {typingUsers.length > 0 && (
-          <div className="text-sm text-slate-400 italic">Someone is typing...</div>
+          <p className="text-sm italic text-slate-400">Someone is typing...</p>
         )}
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input */}
-      <div className="p-4 border-t border-slate-700 flex gap-2">
+      <div className="flex gap-2 border-t border-slate-700 p-4">
         <input
           type="text"
           value={newMessage}
           onChange={handleInputChange}
-          onKeyDown={handleKeyPress}
+          onKeyDown={handleKeyDown}
           placeholder="Type a message..."
+          aria-label="Message"
           className="input-field"
           disabled={sendingMessage}
+          maxLength={2000}
         />
         <button
+          type="button"
           onClick={handleSend}
           disabled={!newMessage.trim() || sendingMessage}
+          aria-label="Send message"
           className="btn-primary px-4"
         >
           <FaPaperPlane />
         </button>
       </div>
 
-      {/* Rename Modal */}
       {showRename && (
         <div className="modal-overlay">
           <div className="modal-content p-6">
-            <h3 className="font-bold text-xl mb-4 text-slate-100">Rename Group</h3>
+            <h3 className="mb-4 text-xl font-bold text-slate-100">Rename Group</h3>
             <input
               type="text"
               value={newGroupName}
-              onChange={(e) => setNewGroupName(e.target.value)}
+              onChange={(event) => setNewGroupName(event.target.value)}
               className="input-field mb-4"
+              maxLength={80}
               autoFocus
             />
             <div className="flex justify-end gap-2">
-              <button
-                onClick={() => setShowRename(false)}
-                className="btn-secondary"
-              >
+              <button type="button" onClick={() => setShowRename(false)} className="btn-secondary">
                 Cancel
               </button>
-              <button
-                onClick={handleRename}
-                className="btn-primary"
-              >
+              <button type="button" onClick={handleRename} className="btn-primary">
                 Rename
               </button>
             </div>

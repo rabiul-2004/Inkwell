@@ -18,13 +18,16 @@ const GroupChatModal = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   const handleSearch = async () => {
-    if (!search.trim()) return;
+    const term = search.trim();
+    if (!term) return;
     setSearchLoading(true);
     try {
-      const { data } = await api.get(`/api/user/getuser?search=${search}`);
-      setResults(data.filter((u) => u._id !== user._id));
-    } catch (_error) {
-      toast.error("Failed to search users");
+      const { data } = await api.get("/api/user/getuser", { params: { search: term } });
+      setResults(
+        (Array.isArray(data) ? data : []).filter((candidate) => candidate._id !== user._id),
+      );
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to search users");
     } finally {
       setSearchLoading(false);
     }
@@ -53,7 +56,7 @@ const GroupChatModal = ({ isOpen, onClose }) => {
     try {
       const { data } = await api.post("/api/chat/creategroupchat", {
         chatName: groupName.trim(),
-        groupMembers: JSON.stringify(selectedUsers.map((u) => u._id)),
+        groupMembers: selectedUsers.map((member) => member._id),
       });
       await fetchChats();
       setSelectedChat(data);
@@ -62,8 +65,8 @@ const GroupChatModal = ({ isOpen, onClose }) => {
       setSearch("");
       setResults([]);
       setSelectedUsers([]);
-    } catch (_error) {
-      toast.error("Failed to create group");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to create group");
     } finally {
       setLoading(false);
     }
@@ -130,20 +133,25 @@ const GroupChatModal = ({ isOpen, onClose }) => {
         {/* Search results */}
         <div className="mt-3 space-y-2 overflow-y-auto max-h-48">
           {results.map((u) => (
-            <div
+            <button
               key={u._id}
+              type="button"
               onClick={() => toggleUser(u)}
-              className={`p-3 border rounded-xl cursor-pointer flex items-center gap-3 transition-colors ${
+              aria-pressed={Boolean(selectedUsers.find((x) => x._id === u._id))}
+              className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
                 selectedUsers.find((x) => x._id === u._id)
-                  ? "bg-primary/10 border-primary/30"
+                  ? "border-primary/30 bg-primary/10"
                   : "border-slate-700 hover:bg-slate-700/50"
               }`}
             >
-              <div className="relative">
+              <div className="relative shrink-0">
                 <img
-                  src={u.pic}
-                  alt="avatar"
-                  className="w-10 h-10 rounded-xl ring-2 ring-slate-600"
+                  src={
+                    u.pic ||
+                    "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg"
+                  }
+                  alt=""
+                  className="h-10 w-10 rounded-xl ring-2 ring-slate-600"
                 />
                 {u.isOnline && (
                   <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 rounded-full border-2 border-slate-800 shadow-lg" />
@@ -164,9 +172,9 @@ const GroupChatModal = ({ isOpen, onClose }) => {
                 </p>
               </div>
               {selectedUsers.find((x) => x._id === u._id) && (
-                <span className="text-primary text-lg">✓</span>
+                <span className="text-primary text-lg" aria-hidden="true">✓</span>
               )}
-            </div>
+            </button>
           ))}
         </div>
       </div>

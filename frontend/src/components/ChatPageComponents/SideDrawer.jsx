@@ -18,13 +18,14 @@ const SideDrawer = ({ onGroupClick }) => {
   const closeDrawer = () => setIsDrawerOpen(false);
 
   const handleSearch = async () => {
-    if (!search.trim()) return;
+    const term = search.trim();
+    if (!term) return;
     setLoading(true);
     try {
-      const { data } = await api.get(`/api/user/getuser?search=${search}`);
-      setResults(data);
+      const { data } = await api.get("/api/user/getuser", { params: { search: term } });
+      setResults(Array.isArray(data) ? data : []);
     } catch (error) {
-      toast.error("Failed to search users");
+      toast.error(error.response?.data?.message || "Failed to search users");
     } finally {
       setLoading(false);
     }
@@ -38,18 +39,14 @@ const SideDrawer = ({ onGroupClick }) => {
   };
 
   const handleUserClick = async (u) => {
-    try {
-      const chat = await accessChat(u._id);
-      if (chat) {
-        await fetchChats();
-        setSelectedChat(chat);
-        closeDrawer();
-        setSearch("");
-        setResults([]);
-      }
-    } catch (error) {
-      toast.error("Failed to start chat");
-    }
+    const chat = await accessChat(u._id);
+    if (!chat) return;
+
+    await fetchChats();
+    setSelectedChat(chat);
+    closeDrawer();
+    setSearch("");
+    setResults([]);
   };
 
   return (
@@ -69,7 +66,12 @@ const SideDrawer = ({ onGroupClick }) => {
       >
         <div className="p-5 flex justify-between items-center border-b border-slate-700">
           <h2 className="font-bold text-xl text-slate-100">Search Users</h2>
-          <button onClick={closeDrawer} className="text-2xl text-slate-400 hover:text-slate-200 transition-colors">
+          <button
+            type="button"
+            onClick={closeDrawer}
+            aria-label="Close search"
+            className="text-2xl text-slate-400 transition-colors hover:text-slate-200"
+          >
             ×
           </button>
         </div>
@@ -107,16 +109,17 @@ const SideDrawer = ({ onGroupClick }) => {
         {/* Results */}
         <div className="p-4 space-y-2 overflow-y-auto max-h-full">
           {results.map((u) => (
-            <div
+            <button
               key={u._id}
+              type="button"
               onClick={() => handleUserClick(u)}
-              className="p-3 border border-slate-700 rounded-xl hover:bg-slate-700/50 cursor-pointer flex items-center gap-3 transition-colors"
+              className="flex w-full items-center gap-3 rounded-xl border border-slate-700 p-3 text-left transition-colors hover:bg-slate-700/50"
             >
-              <div className="relative">
+              <div className="relative shrink-0">
                 <img
-                  src={u.pic}
-                  alt="avatar"
-                  className="w-12 h-12 rounded-full ring-2 ring-slate-600"
+                  src={u.pic || "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg"}
+                  alt=""
+                  className="h-12 w-12 rounded-full ring-2 ring-slate-600"
                 />
                 {u.isOnline && (
                   <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-slate-800 shadow-lg" />
@@ -134,7 +137,7 @@ const SideDrawer = ({ onGroupClick }) => {
                   )}
                 </p>
               </div>
-            </div>
+            </button>
           ))}
           {results.length === 0 && search && !loading && (
             <p className="text-center text-slate-400 py-4">No users found</p>

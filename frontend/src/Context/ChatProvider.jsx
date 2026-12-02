@@ -1,12 +1,42 @@
-import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "react-toastify";
-import io from "socket.io-client";
-import api from "../api/instances";
+import { io } from "socket.io-client";
+import api, {
+  AUTH_EVENT,
+  getAccessToken,
+  refreshSession,
+  setAccessToken,
+} from "../api/instances";
 
-const ChatContext = createContext();
+const ChatContext = createContext(null);
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+
+/** Moves a chat to the top and stores its newest message. */
+const bumpChat = (list, chatId, latestMessage) => {
+  const index = list.findIndex((chat) => chat._id === chatId);
+  if (index === -1) return list;
+
+  const next = [...list];
+  next[index] = {
+    ...next[index],
+    latestMessage,
+    updatedAt: latestMessage?.createdAt || new Date().toISOString(),
+  };
+  const [chat] = next.splice(index, 1);
+  next.unshift(chat);
+  return next;
+};
 
 const ChatProvider = ({ children }) => {
-  const [user, setUser] = useState("");
+  const [user, setUserState] = useState(null);
+  const [authStatus, setAuthStatus] = useState("loading");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedChat, setSelectedChat] = useState(null);
   const [chats, setChats] = useState([]);
@@ -15,60 +45,147 @@ const ChatProvider = ({ children }) => {
   const [sendingMessage, setSendingMessage] = useState(false);
   const [typingUsers, setTypingUsers] = useState([]);
   const [onlineUsers, setOnlineUsers] = useState(new Set());
+
   const socketRef = useRef(null);
+  const userRef = useRef(null);
+  const selectedChatRef = useRef(null);
 
   useEffect(() => {
-    const userInfo = JSON.parse(localStorage.getItem("userInfo"));
-    setUser(userInfo);
+    userRef.current = user;
+  }, [user]);
+
+  useEffect(() => {
+    selectedChatRef.current = selectedChat;
+  }, [selectedChat]);
+
+  /** Sets the user and the derived auth status in one place. */
+  const setUser = useCallback((nextUser) => {
+    setUserState(nextUser || null);
+    setAuthStatus(nextUser ? "authenticated" : "guest");
   }, []);
 
+  /** Called by login/signup-verify with the token from the API response. */
+  const loginUser = useCallback(
+    (nextUser, accessToken) => {
+      if (accessToken) setAccessToken(accessToken);
+      setUser(nextUser);
+    },
+    [setUser],
+  );
+
+  const clearState = useCallback(() => {
+    setAccessToken(null);
+    setUser(null);
+    setSelectedChat(null);
+    setChats([]);
+    setMessages([]);
+    setTypingUsers([]);
+    setOnlineUsers(new Set());
+  }, [setUser]);
+
+  const logout = useCallback(async () => {
+    try {
+      await api.post("/api/auth/logout");
+    } catch {
+      // The cookie is cleared client-side even if the network call fails.
+    } finally {
+      clearState();
+    }
+  }, [clearState]);
+
+  // Restore the session on a hard refresh using the httpOnly refresh cookie.
+  useEffect(() => {
+    let cancelled = false;
+
+    refreshSession()
+      .then((data) => {
+        if (cancelled) return;
+        loginUser(data.user, data.accessToken);
+      })
+      .catch(() => {
+        if (!cancelled) setUser(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [loginUser, setUser]);
+
+  // The HTTP client emits this when a silent refresh fails mid-session.
+  useEffect(() => {
+    const handleAuthEvent = () => clearState();
+    window.addEventListener(AUTH_EVENT, handleAuthEvent);
+    return () => window.removeEventListener(AUTH_EVENT, handleAuthEvent);
+  }, [clearState]);
+
   const fetchChats = useCallback(async () => {
+    if (!userRef.current) return;
     try {
       const { data } = await api.get("/api/chat/fetchallchats");
-      setChats(data);
-    } catch (error) {
-      toast.error("Failed to fetch chats");
+      setChats(Array.isArray(data) ? data : []);
+    } catch {
+      toast.error("Failed to load chats");
     }
   }, []);
 
   const fetchMessages = useCallback(async (chatId) => {
+    if (!chatId) return;
     setLoadingMessages(true);
     try {
       const { data } = await api.get(`/api/message/${chatId}`);
-      setMessages(data);
-    } catch (error) {
-      toast.error("Failed to fetch messages");
+      setMessages(Array.isArray(data?.messages) ? data.messages : []);
+    } catch {
+      toast.error("Failed to load messages");
+      setMessages([]);
     } finally {
       setLoadingMessages(false);
     }
   }, []);
 
-  const sendMessage = useCallback(async (chatId, content) => {
-    if (!content.trim()) return;
+  const markAsRead = useCallback(async (chatId) => {
+    const currentUser = userRef.current;
+    if (!chatId || !currentUser) return;
+
+    setChats((prev) =>
+      prev.map((chat) =>
+        chat._id === chatId
+          ? {
+              ...chat,
+              unreadCount: { ...(chat.unreadCount || {}), [currentUser._id]: 0 },
+            }
+          : chat,
+      ),
+    );
+
+    try {
+      await api.put("/api/chat/markasread", { chatId });
+    } catch {
+      // Unread badges will resync on the next fetch.
+    }
+  }, []);
+
+  const sendMessage = useCallback(async (chatId, content, clientId) => {
+    const trimmed = String(content || "").trim();
+    if (!chatId || !trimmed) return false;
+
     setSendingMessage(true);
     try {
       const { data } = await api.post("/api/message/sendmessage", {
-        content,
         chatId,
+        content: trimmed,
+        clientId,
       });
-      setMessages((prev) => [...prev, data]);
-      if (socketRef.current) {
-        socketRef.current.emit("newMessage", data);
-        socketRef.current.emit("stopTyping", { chatId });
-      }
-      // Update chat list with new message
-      setChats((prev) => {
-        const chatIndex = prev.findIndex((c) => c._id === chatId);
-        if (chatIndex === -1) return prev;
 
-        const updatedChats = [...prev];
-        const chat = { ...updatedChats[chatIndex], latestMessage: data };
-        updatedChats.splice(chatIndex, 1);
-        updatedChats.unshift(chat);
-        return updatedChats;
-      });
+      // The socket may also deliver this message; de-duplicate by id.
+      setMessages((prev) =>
+        prev.some((message) => message._id === data._id) ? prev : [...prev, data],
+      );
+      setChats((prev) => bumpChat(prev, chatId, data));
+      socketRef.current?.emit("stopTyping", { chatId });
+      return true;
     } catch (error) {
-      toast.error("Failed to send message");
+      toast.error(error.response?.data?.message || "Failed to send message");
+      return false;
     } finally {
       setSendingMessage(false);
     }
@@ -77,156 +194,151 @@ const ChatProvider = ({ children }) => {
   const accessChat = useCallback(async (userId) => {
     try {
       const { data } = await api.post("/api/chat/accesschat", { userId });
-      if (!chats.find((c) => c._id === data._id)) {
-        setChats((prev) => [data, ...prev]);
-      }
+      setChats((prev) => (prev.some((chat) => chat._id === data._id) ? prev : [data, ...prev]));
       setSelectedChat(data);
       return data;
     } catch (error) {
-      toast.error("Failed to access chat");
+      toast.error(error.response?.data?.message || "Failed to open chat");
+      return null;
     }
-  }, [chats]);
+  }, []);
 
   const emitTyping = useCallback((chatId) => {
-    if (socketRef.current) {
-      socketRef.current.emit("typing", { chatId });
-    }
+    socketRef.current?.emit("typing", { chatId });
   }, []);
 
   const emitStopTyping = useCallback((chatId) => {
-    if (socketRef.current) {
-      socketRef.current.emit("stopTyping", { chatId });
-    }
+    socketRef.current?.emit("stopTyping", { chatId });
   }, []);
 
-  const markAsRead = useCallback(async (chatId) => {
-    try {
-      await api.put("/api/chat/markasread", { chatId });
-      const userIdStr = user._id?.toString();
-      setChats((prev) =>
-        prev.map((c) => {
-          if (c._id === chatId) {
-            const countObj = c.unreadCount || {};
-            const newUnread = { ...countObj, [userIdStr]: 0 };
-            return { ...c, unreadCount: newUnread };
-          }
-          return c;
-        })
-      );
-    } catch (error) {
-      // silent fail - not critical
-    }
-  }, [user?._id]);
-
+  // One socket per authenticated session.
   useEffect(() => {
-    if (!user?._id) return;
+    if (authStatus !== "authenticated" || !user?._id) return undefined;
 
-    const socket = io(import.meta.env.VITE_API_URL, {
+    const socket = io(API_URL, {
+      auth: { token: getAccessToken() },
+      withCredentials: true,
       transports: ["websocket", "polling"],
     });
     socketRef.current = socket;
+    let handlingAuthError = false;
 
     socket.on("connect", () => {
-      socket.emit("setup", user);
+      const currentChat = selectedChatRef.current;
+      if (currentChat) socket.emit("chat:join", { chatId: currentChat._id });
+      // Pick up anything missed while the socket was disconnected.
+      fetchChats();
     });
 
-    socket.on("messageReceived", (newMessage) => {
-      const userIdStr = user._id?.toString();
-      const chatId = newMessage.chat._id;
+    socket.on("connect_error", async (error) => {
+      if (handlingAuthError || !String(error?.message || "").includes("unauthorized")) {
+        return;
+      }
+      handlingAuthError = true;
+      try {
+        const data = await refreshSession();
+        socket.auth = { token: data.accessToken };
+        socket.connect();
+      } catch {
+        window.dispatchEvent(new CustomEvent(AUTH_EVENT, { detail: { type: "logout" } }));
+      } finally {
+        handlingAuthError = false;
+      }
+    });
+
+    socket.on("message:new", (incoming) => {
+      if (!incoming?._id) return;
+      const chatId = incoming.chat?._id || incoming.chat;
+      const senderId = incoming.sender?._id || incoming.sender;
+      const selfId = userRef.current?._id;
 
       setChats((prev) => {
-        // Find the chat and update it
-        const chatIndex = prev.findIndex((c) => c._id === chatId);
-        if (chatIndex === -1) return prev;
+        if (!prev.some((chat) => chat._id === chatId)) {
+          fetchChats();
+          return prev;
+        }
+        const index = prev.findIndex((chat) => chat._id === chatId);
+        const chat = { ...prev[index], latestMessage: incoming, updatedAt: incoming.createdAt };
 
-        const updatedChats = [...prev];
-        const chat = { ...updatedChats[chatIndex] };
-
-        // Update latest message
-        chat.latestMessage = newMessage;
-
-        // Update unread count if not the selected chat
-        if (!selectedChat || selectedChat._id !== chatId) {
-          const countMap = chat.unreadCount || {};
-          const currentCount = countMap[userIdStr] || 0;
-          chat.unreadCount = { ...countMap, [userIdStr]: currentCount + 1 };
+        if (selectedChatRef.current?._id !== chatId && senderId !== selfId) {
+          chat.unreadCount = {
+            ...(chat.unreadCount || {}),
+            [selfId]: (chat.unreadCount?.[selfId] || 0) + 1,
+          };
         }
 
-        // Move chat to top
-        updatedChats.splice(chatIndex, 1);
-        updatedChats.unshift(chat);
-
-        return updatedChats;
+        const next = [...prev];
+        next[index] = chat;
+        return bumpChat(next, chatId, incoming);
       });
 
-      // Add message to current chat if selected
-      if (selectedChat && selectedChat._id === chatId) {
-        setMessages((prev) => {
-          if (prev.find((m) => m._id === newMessage._id)) return prev;
-          return [...prev, newMessage];
-        });
+      if (selectedChatRef.current?._id === chatId) {
+        setMessages((prev) =>
+          prev.some((message) => message._id === incoming._id) ? prev : [...prev, incoming],
+        );
+        if (senderId !== selfId) markAsRead(chatId);
       }
     });
 
     socket.on("userTyping", ({ chatId, userId }) => {
-      if (selectedChat && selectedChat._id === chatId && userId !== user._id) {
-        setTypingUsers((prev) => {
-          if (prev.includes(userId)) return prev;
-          return [...prev, userId];
-        });
-      }
+      if (selectedChatRef.current?._id !== chatId || userId === userRef.current?._id) return;
+      setTypingUsers((prev) => (prev.includes(userId) ? prev : [...prev, userId]));
     });
 
     socket.on("userStopTyping", ({ chatId, userId }) => {
-      if (selectedChat && selectedChat._id === chatId) {
-        setTypingUsers((prev) => prev.filter((id) => id !== userId));
-      }
+      if (selectedChatRef.current?._id !== chatId) return;
+      setTypingUsers((prev) => prev.filter((id) => id !== userId));
     });
 
     socket.on("userOnline", ({ userId }) => {
-      setOnlineUsers((prev) => new Set([...prev, userId]));
-      // Update chats with new online status
+      setOnlineUsers((prev) => new Set(prev).add(userId));
       setChats((prev) =>
         prev.map((chat) => ({
           ...chat,
-          users: chat.users.map((u) =>
-            u._id === userId ? { ...u, isOnline: true } : u
+          users: chat.users?.map((member) =>
+            member._id === userId ? { ...member, isOnline: true } : member,
           ),
-        }))
+        })),
       );
     });
 
     socket.on("userOffline", ({ userId, lastSeen }) => {
       setOnlineUsers((prev) => {
-        const newSet = new Set(prev);
-        newSet.delete(userId);
-        return newSet;
+        const next = new Set(prev);
+        next.delete(userId);
+        return next;
       });
-      // Update chats with new offline status
       setChats((prev) =>
         prev.map((chat) => ({
           ...chat,
-          users: chat.users.map((u) =>
-            u._id === userId ? { ...u, isOnline: false, lastSeen } : u
+          users: chat.users?.map((member) =>
+            member._id === userId ? { ...member, isOnline: false, lastSeen } : member,
           ),
-        }))
+        })),
       );
     });
 
     return () => {
+      socket.removeAllListeners();
       socket.disconnect();
+      socketRef.current = null;
     };
-  }, [user?._id, selectedChat, fetchChats]);
+  }, [authStatus, user?._id, fetchChats, markAsRead]);
 
+  // Join the selected chat's room so typing/presence events are scoped.
   useEffect(() => {
-    if (!selectedChat || !socketRef.current) return;
+    const socket = socketRef.current;
+    if (!socket || !selectedChat?._id) return undefined;
 
-    socketRef.current.emit("joinChat", selectedChat._id);
+    const chatId = selectedChat._id;
+    socket.emit("chat:join", { chatId }, (response) => {
+      if (response && response.ok === false) {
+        toast.error("You no longer have access to this chat");
+      }
+    });
 
     return () => {
-      if (socketRef.current) {
-        socketRef.current.emit("leaveChat", selectedChat._id);
-      }
+      socket.emit("chat:leave", { chatId });
       setTypingUsers([]);
     };
   }, [selectedChat?._id]);
@@ -235,7 +347,10 @@ const ChatProvider = ({ children }) => {
     <ChatContext.Provider
       value={{
         user,
+        authStatus,
         setUser,
+        loginUser,
+        logout,
         isDrawerOpen,
         setIsDrawerOpen,
         selectedChat,
@@ -263,7 +378,11 @@ const ChatProvider = ({ children }) => {
 };
 
 export const ChatState = () => {
-  return useContext(ChatContext);
+  const context = useContext(ChatContext);
+  if (!context) {
+    throw new Error("ChatState must be used inside ChatProvider");
+  }
+  return context;
 };
 
 export default ChatProvider;

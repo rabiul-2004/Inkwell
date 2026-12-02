@@ -1,17 +1,25 @@
-import { useState, useRef } from "react";
+import { useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
 import api from "../../api/instances";
+import { ChatState } from "../../Context/ChatProvider";
+
+const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 
 const Signup = () => {
+  const navigate = useNavigate();
+  const { loginUser } = ChatState();
+
   const [signupData, setSignupData] = useState({
     name: "",
     email: "",
     password: "",
   });
   const [pic, setPic] = useState(null);
+  const [picUrl, setPicUrl] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [step, setStep] = useState("form");
   const [otp, setOtp] = useState("");
@@ -21,138 +29,116 @@ const Signup = () => {
   const fileInputRef = useRef(null);
   const otpInputRefs = useRef([]);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  const handleChange = (event) => {
+    const { name, value } = event.target;
     setSignupData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleImageChange = (e) => {
-    const file = e.target.files?.[0];
+  const handleImageChange = (event) => {
+    const file = event.target.files?.[0];
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      toast.error("Please upload a valid image file");
+      toast.error("Please choose an image file");
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      toast.error("Images must be smaller than 2 MB");
       return;
     }
 
     setPic(file);
+    setPicUrl("");
   };
 
-  const uploadToCloudinary = async (file) => {
-    const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || "rabiulsarkar";
-    const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || "chat-app";
+  /**
+   * Uploads through our API. The browser never sees a Cloudinary secret or a
+   * reusable unsigned preset.
+   */
+  const uploadAvatar = async (file) => {
     const formData = new FormData();
     formData.append("file", file);
-    formData.append("upload_preset", UPLOAD_PRESET);
-
-    try {
-      const res = await fetch(
-        `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
-
-      const data = await res.json();
-      if (!res.ok || !data.secure_url) throw new Error("Upload failed");
-      return data.secure_url;
-    } catch (err) {
-      console.error("Cloudinary Upload Error:", err);
-      return null;
-    }
+    const { data } = await api.post("/api/upload/avatar", formData);
+    return data.url;
   };
 
-  const handleFormSubmit = async (e) => {
-    e.preventDefault();
+  const handleFormSubmit = async (event) => {
+    event.preventDefault();
     setSaving(true);
 
     try {
-      let profilePicUrl;
-
-      if (pic) {
-        profilePicUrl = await uploadToCloudinary(pic);
-        if (!profilePicUrl) throw new Error("Profile picture upload failed");
+      let avatarUrl = picUrl;
+      if (pic && !avatarUrl) {
+        avatarUrl = await uploadAvatar(pic);
+        setPicUrl(avatarUrl);
       }
 
-      const { data } = await api.post("/api/user/signup", {
-        ...signupData,
-        pic: profilePicUrl,
+      const { data } = await api.post("/api/auth/signup", {
+        name: signupData.name.trim(),
+        email: signupData.email.trim(),
+        password: signupData.password,
+        pic: avatarUrl || "",
       });
 
-      if (data.success) {
-        setPendingEmail(signupData.email);
-        setStep("otp");
-        toast.success("Verification code sent to your email!");
-      } else {
-        toast.error(data.message || "Signup failed");
+      setPendingEmail(data.email || signupData.email.trim());
+      setStep("otp");
+      toast.success("Verification code sent to your email");
+      // With email disabled locally the API returns the code for testing.
+      if (data.devOtp) {
+        toast.info(`Development code: ${data.devOtp}`, { autoClose: 15000 });
       }
-    } catch (err) {
-      console.error("Signup Error:", err);
-      toast.error(err.response?.data?.message || "An error occurred during signup");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not create your account");
     } finally {
       setSaving(false);
     }
   };
 
   const handleOtpChange = (index, value) => {
-    if (!/^\d*$/.test(value)) return;
-    const newOtp = otp.split("");
-    newOtp[index] = value;
-    setOtp(newOtp.join(""));
+    const digit = value.replace(/\D/g, "").slice(-1);
+    const next = otp.split("");
+    next[index] = digit;
+    setOtp(next.join("").slice(0, 6));
 
-    if (value && index < 5) {
+    if (digit && index < 5) {
       otpInputRefs.current[index + 1]?.focus();
     }
   };
 
-  const handleOtpKeyDown = (index, e) => {
-    if (e.key === "Backspace" && !otp[index] && index > 0) {
+  const handleOtpKeyDown = (index, event) => {
+    if (event.key === "Backspace" && !otp[index] && index > 0) {
       otpInputRefs.current[index - 1]?.focus();
     }
   };
 
-  const handleOtpPaste = (e) => {
-    e.preventDefault();
-    const pastedData = e.clipboardData.getData("text").slice(0, 6);
-    if (!/^\d+$/.test(pastedData)) return;
+  const handleOtpPaste = (event) => {
+    event.preventDefault();
+    const pasted = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!pasted) return;
 
-    setOtp(pastedData);
-    const lastIndex = Math.min(pastedData.length - 1, 5);
-    otpInputRefs.current[lastIndex]?.focus();
+    setOtp(pasted);
+    otpInputRefs.current[Math.min(pasted.length - 1, 5)]?.focus();
   };
 
-  const handleVerify = async () => {
+  const handleVerify = async (event) => {
+    event?.preventDefault();
     if (otp.length !== 6) {
       toast.error("Please enter all 6 digits");
       return;
     }
 
     setVerifying(true);
-
     try {
-      const { data } = await api.post("/api/user/verify-otp", {
+      const { data } = await api.post("/api/auth/signup/verify", {
         email: pendingEmail,
         otp,
       });
 
-      if (data.success) {
-        toast.success("Email verified! Account created successfully!");
-        const saveUser = {
-          _id: data._id,
-          name: data.name,
-          email: data.email,
-          pic: data.pic,
-          token: data.token,
-        };
-        localStorage.setItem("userInfo", JSON.stringify(saveUser));
-        window.location.href = "/chats";
-      } else {
-        toast.error(data.message || "Verification failed");
-      }
-    } catch (err) {
-      console.error("Verify Error:", err);
-      toast.error(err.response?.data?.message || "An error occurred during verification");
+      loginUser(data.user, data.accessToken);
+      toast.success("Email verified — welcome to Inkwell!");
+      navigate("/chats", { replace: true });
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Verification failed");
     } finally {
       setVerifying(false);
     }
@@ -161,20 +147,27 @@ const Signup = () => {
   const handleResendOtp = async () => {
     setSaving(true);
     try {
-      const { data } = await api.post("/api/user/signup", {
-        ...signupData,
-        pic: pic ? await uploadToCloudinary(pic) : "",
+      let avatarUrl = picUrl;
+      if (pic && !avatarUrl) {
+        avatarUrl = await uploadAvatar(pic);
+        setPicUrl(avatarUrl);
+      }
+
+      const { data } = await api.post("/api/auth/signup", {
+        name: signupData.name.trim(),
+        email: signupData.email.trim(),
+        password: signupData.password,
+        pic: avatarUrl || "",
         resend: true,
       });
 
-      if (data.success) {
-        toast.success("New verification code sent!");
-        setOtp("");
-      } else {
-        toast.error(data.message || "Failed to resend code");
+      toast.success("New verification code sent");
+      setOtp("");
+      if (data.devOtp) {
+        toast.info(`Development code: ${data.devOtp}`, { autoClose: 15000 });
       }
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to resend code");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not resend the code");
     } finally {
       setSaving(false);
     }
@@ -188,136 +181,158 @@ const Signup = () => {
 
   if (step === "otp") {
     return (
-      <div className="space-y-6">
+      <form onSubmit={handleVerify} className="space-y-6">
         <div className="text-center">
-          <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-4">
-            <span className="text-3xl">📧</span>
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/20">
+            <span className="text-3xl" aria-hidden="true">
+              📧
+            </span>
           </div>
           <h3 className="text-xl font-semibold text-slate-100">Check your email</h3>
-          <p className="text-slate-400 text-sm mt-1">
+          <p className="mt-1 text-sm text-slate-400">
             Enter the 6-digit code sent to <br />
-            <span className="text-primary font-medium">{pendingEmail}</span>
+            <span className="font-medium text-primary">{pendingEmail}</span>
           </p>
         </div>
 
-        <div
-          className="flex justify-center gap-2"
-          onPaste={handleOtpPaste}
-        >
+        <div className="flex justify-center gap-2" onPaste={handleOtpPaste}>
           {[0, 1, 2, 3, 4, 5].map((index) => (
             <input
               key={index}
-              ref={(el) => (otpInputRefs.current[index] = el)}
+              ref={(element) => {
+                otpInputRefs.current[index] = element;
+              }}
               type="text"
               inputMode="numeric"
+              autoComplete={index === 0 ? "one-time-code" : "off"}
               maxLength={1}
+              aria-label={`Digit ${index + 1}`}
               value={otp[index] || ""}
-              onChange={(e) => handleOtpChange(index, e.target.value)}
-              onKeyDown={(e) => handleOtpKeyDown(index, e)}
-              className="w-12 h-14 text-center text-xl font-bold bg-slate-700 border border-slate-600 rounded-xl text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+              onChange={(event) => handleOtpChange(index, event.target.value)}
+              onKeyDown={(event) => handleOtpKeyDown(index, event)}
+              className="h-14 w-12 rounded-xl border border-slate-600 bg-slate-700 text-center text-xl font-bold text-slate-100 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
             />
           ))}
         </div>
 
         <Button
-          onClick={handleVerify}
+          type="submit"
           disabled={verifying || otp.length !== 6}
           loading={verifying}
           className="w-full py-3 text-lg"
         >
-          Verify & Create Account
+          Verify &amp; Create Account
         </Button>
 
         <div className="flex items-center justify-between text-sm">
           <button
+            type="button"
             onClick={handleBack}
-            className="text-slate-400 hover:text-slate-300 transition-colors"
+            className="text-slate-400 transition-colors hover:text-slate-300"
           >
             ← Back to form
           </button>
           <button
+            type="button"
             onClick={handleResendOtp}
             disabled={saving}
-            className="text-primary hover:text-primary-light transition-colors disabled:opacity-50"
+            className="text-primary transition-colors hover:text-primary-light disabled:opacity-50"
           >
             {saving ? "Sending..." : "Resend code"}
           </button>
         </div>
-      </div>
+      </form>
     );
   }
 
   return (
     <form onSubmit={handleFormSubmit} className="space-y-5">
       <div className="flex flex-col gap-2">
-        <label className="text-sm font-medium text-slate-300">Name</label>
+        <label htmlFor="signup-name" className="text-sm font-medium text-slate-300">
+          Name
+        </label>
         <Input
+          id="signup-name"
           type="text"
           name="name"
           value={signupData.name}
           onChange={handleChange}
+          autoComplete="name"
           required
+          maxLength={60}
           placeholder="Enter your name"
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <label className="text-sm font-medium text-slate-300">Email</label>
+        <label htmlFor="signup-email" className="text-sm font-medium text-slate-300">
+          Email
+        </label>
         <Input
+          id="signup-email"
           type="email"
           name="email"
           value={signupData.email}
           onChange={handleChange}
+          autoComplete="email"
           required
           placeholder="Enter your email"
         />
       </div>
 
-      <div className="flex flex-col gap-2 relative">
-        <label className="text-sm font-medium text-slate-300">Password</label>
+      <div className="flex flex-col gap-2">
+        <label htmlFor="signup-password" className="text-sm font-medium text-slate-300">
+          Password
+        </label>
         <div className="relative">
           <Input
+            id="signup-password"
             type={showPassword ? "text" : "password"}
             name="password"
             value={signupData.password}
             onChange={handleChange}
+            autoComplete="new-password"
             required
             minLength={8}
-            placeholder="Enter your password"
+            maxLength={128}
+            placeholder="At least 8 characters"
             className="pr-12"
           />
-          <span
-            className="absolute right-3 top-2.5 text-slate-400 cursor-pointer hover:text-slate-300 transition-colors"
+          <button
+            type="button"
             onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-colors hover:text-slate-200"
           >
             {showPassword ? <FaEyeSlash /> : <FaEye />}
-          </span>
+          </button>
         </div>
       </div>
 
       <div className="flex flex-col gap-2">
-        <label className="text-sm font-medium text-slate-300">
-          Profile Picture
+        <label htmlFor="signup-avatar" className="text-sm font-medium text-slate-300">
+          Profile Picture <span className="font-normal text-slate-500">(optional)</span>
         </label>
         <input
+          id="signup-avatar"
           type="file"
-          accept="image/*"
+          accept="image/png,image/jpeg,image/webp,image/gif"
           onChange={handleImageChange}
           ref={fileInputRef}
-          className="w-full text-sm border border-slate-600 rounded-lg p-3 cursor-pointer bg-slate-700/50 hover:bg-slate-700 transition-colors file:mr-4 file:py-1 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-medium file:bg-primary file:text-white hover:file:bg-primary-hover"
+          className="w-full cursor-pointer rounded-lg border border-slate-600 bg-slate-700/50 p-3 text-sm transition-colors hover:bg-slate-700 file:mr-4 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-1 file:text-sm file:font-medium file:text-white hover:file:bg-primary-hover"
         />
+        {pic && (
+          <p className="text-xs text-slate-400">
+            {pic.name} — uploaded when you continue
+          </p>
+        )}
       </div>
 
       <p className="text-xs text-slate-500">
         By signing up, you agree to receive a verification email.
       </p>
 
-      <Button
-        type="submit"
-        disabled={saving}
-        loading={saving}
-        className="w-full py-3 text-lg"
-      >
+      <Button type="submit" disabled={saving} loading={saving} className="w-full py-3 text-lg">
         Continue
       </Button>
     </form>

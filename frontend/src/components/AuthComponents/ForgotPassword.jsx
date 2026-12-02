@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import Modal from "../ui/Modal";
@@ -32,22 +32,24 @@ const ForgotPassword = ({ isOpen, onClose }) => {
     setPendingEmail("");
   };
 
-  const handleSendOtp = async (e) => {
-    e.preventDefault();
+  const showDevOtp = (data) => {
+    if (data?.devOtp) {
+      toast.info(`Development code: ${data.devOtp}`, { autoClose: 15000 });
+    }
+  };
+
+  const handleSendOtp = async (event) => {
+    event.preventDefault();
     setSending(true);
 
     try {
-      const { data } = await api.post("/api/user/forgot-password", { email });
-
-      if (data.success) {
-        setPendingEmail(email);
-        setStep("otp");
-        toast.success("Verification code sent to your email!");
-      } else {
-        toast.error(data.message || "Failed to send code");
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to send code");
+      const { data } = await api.post("/api/auth/forgot-password", { email: email.trim() });
+      setPendingEmail(email.trim());
+      setStep("otp");
+      toast.success("If that account exists, a code is on its way");
+      showDevOtp(data);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not send the code");
     } finally {
       setSending(false);
     }
@@ -56,53 +58,48 @@ const ForgotPassword = ({ isOpen, onClose }) => {
   const handleResendOtp = async () => {
     setSending(true);
     try {
-      const { data } = await api.post("/api/user/forgot-password", {
+      const { data } = await api.post("/api/auth/forgot-password", {
         email: pendingEmail,
         resend: true,
       });
-
-      if (data.success) {
-        toast.success("New verification code sent!");
-        setOtp("");
-      } else {
-        toast.error(data.message || "Failed to resend code");
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to resend code");
+      toast.success("New verification code sent");
+      setOtp("");
+      showDevOtp(data);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not resend the code");
     } finally {
       setSending(false);
     }
   };
 
   const handleOtpChange = (index, value) => {
-    if (!/^\d*$/.test(value)) return;
-    const newOtp = otp.split("");
-    newOtp[index] = value;
-    setOtp(newOtp.join(""));
+    const digit = value.replace(/\D/g, "").slice(-1);
+    const next = otp.split("");
+    next[index] = digit;
+    setOtp(next.join("").slice(0, 6));
 
-    if (value && index < 5) {
+    if (digit && index < 5) {
       otpInputRefs.current[index + 1]?.focus();
     }
   };
 
-  const handleOtpKeyDown = (index, e) => {
-    if (e.key === "Backspace" && !otp[index] && index > 0) {
+  const handleOtpKeyDown = (index, event) => {
+    if (event.key === "Backspace" && !otp[index] && index > 0) {
       otpInputRefs.current[index - 1]?.focus();
     }
   };
 
-  const handleOtpPaste = (e) => {
-    e.preventDefault();
-    const pastedData = e.clipboardData.getData("text").slice(0, 6);
-    if (!/^\d+$/.test(pastedData)) return;
+  const handleOtpPaste = (event) => {
+    event.preventDefault();
+    const pasted = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!pasted) return;
 
-    setOtp(pastedData);
-    const lastIndex = Math.min(pastedData.length - 1, 5);
-    otpInputRefs.current[lastIndex]?.focus();
+    setOtp(pasted);
+    otpInputRefs.current[Math.min(pasted.length - 1, 5)]?.focus();
   };
 
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
+  const handleVerifyOtp = async (event) => {
+    event.preventDefault();
     if (otp.length !== 6) {
       toast.error("Please enter all 6 digits");
       return;
@@ -110,56 +107,42 @@ const ForgotPassword = ({ isOpen, onClose }) => {
     setVerifying(true);
 
     try {
-      const { data } = await api.post("/api/user/verify-reset-otp", {
+      await api.post("/api/auth/reset-password/verify", {
         email: pendingEmail,
         otp,
       });
-
-      if (data.success) {
-        setStep("reset");
-        toast.success("OTP verified!");
-      } else {
-        toast.error(data.message || "Verification failed");
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Verification failed");
+      setStep("reset");
+      toast.success("Code verified");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Verification failed");
     } finally {
       setVerifying(false);
     }
   };
 
-  const handleResetPassword = async (e) => {
-    e.preventDefault();
+  const handleResetPassword = async (event) => {
+    event.preventDefault();
 
     if (newPassword.length < 8) {
       toast.error("Password must be at least 8 characters");
       return;
     }
-
     if (newPassword !== confirmPassword) {
       toast.error("Passwords do not match");
       return;
     }
 
     setResetting(true);
-
     try {
-      const { data } = await api.post("/api/user/reset-password", {
+      await api.post("/api/auth/reset-password", {
         email: pendingEmail,
         otp,
         newPassword,
       });
-
-      if (data.success) {
-        toast.success("Password reset successfully!");
-        setTimeout(() => {
-          handleClose();
-        }, 1500);
-      } else {
-        toast.error(data.message || "Failed to reset password");
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to reset password");
+      toast.success("Password reset — sign in with your new password");
+      setTimeout(handleClose, 1200);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not reset the password");
     } finally {
       setResetting(false);
     }
@@ -169,15 +152,19 @@ const ForgotPassword = ({ isOpen, onClose }) => {
     <Modal isOpen={isOpen} onClose={handleClose} title="Reset Password">
       {step === "email" && (
         <form onSubmit={handleSendOtp} className="space-y-4">
-          <p className="text-slate-400 text-sm">
-            Enter your email address and we'll send you a verification code.
+          <p className="text-sm text-slate-400">
+            Enter your email address and we&apos;ll send you a verification code.
           </p>
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-slate-300">Email</label>
+            <label htmlFor="reset-email" className="text-sm font-medium text-slate-300">
+              Email
+            </label>
             <Input
+              id="reset-email"
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="email"
               required
               placeholder="Enter your email"
             />
@@ -188,108 +175,137 @@ const ForgotPassword = ({ isOpen, onClose }) => {
         </form>
       )}
 
-        {step === "otp" && (
-          <div className="space-y-6">
-            <div className="text-center">
-              <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                <span className="text-3xl">🔐</span>
-              </div>
-              <h3 className="text-xl font-semibold text-slate-100">Enter OTP</h3>
-              <p className="text-slate-400 text-sm mt-1">
-                Code sent to <span className="text-primary">{pendingEmail}</span>
-              </p>
+      {step === "otp" && (
+        <form onSubmit={handleVerifyOtp} className="space-y-6">
+          <div className="text-center">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/20">
+              <span className="text-3xl" aria-hidden="true">
+                🔐
+              </span>
             </div>
+            <h3 className="text-xl font-semibold text-slate-100">Enter your code</h3>
+            <p className="mt-1 text-sm text-slate-400">
+              Code sent to <span className="text-primary">{pendingEmail}</span>
+            </p>
+          </div>
 
-            <div className="flex justify-center gap-2" onPaste={handleOtpPaste}>
-              {[0, 1, 2, 3, 4, 5].map((index) => (
-                <input
-                  key={index}
-                  ref={(el) => (otpInputRefs.current[index] = el)}
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={1}
-                  value={otp[index] || ""}
-                  onChange={(e) => handleOtpChange(index, e.target.value)}
-                  onKeyDown={(e) => handleOtpKeyDown(index, e)}
-                  className="w-12 h-14 text-center text-xl font-bold bg-slate-700 border border-slate-600 rounded-xl text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                />
-              ))}
-            </div>
+          <div className="flex justify-center gap-2" onPaste={handleOtpPaste}>
+            {[0, 1, 2, 3, 4, 5].map((index) => (
+              <input
+                key={index}
+                ref={(element) => {
+                  otpInputRefs.current[index] = element;
+                }}
+                type="text"
+                inputMode="numeric"
+                autoComplete={index === 0 ? "one-time-code" : "off"}
+                maxLength={1}
+                aria-label={`Digit ${index + 1}`}
+                value={otp[index] || ""}
+                onChange={(event) => handleOtpChange(index, event.target.value)}
+                onKeyDown={(event) => handleOtpKeyDown(index, event)}
+                className="h-14 w-12 rounded-xl border border-slate-600 bg-slate-700 text-center text-xl font-bold text-slate-100 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            ))}
+          </div>
 
-            <Button
-              onClick={handleVerifyOtp}
-              disabled={verifying || otp.length !== 6}
-              loading={verifying}
-              className="w-full py-3"
+          <Button
+            type="submit"
+            disabled={verifying || otp.length !== 6}
+            loading={verifying}
+            className="w-full py-3"
+          >
+            Verify Code
+          </Button>
+
+          <div className="flex items-center justify-between text-sm">
+            <button
+              type="button"
+              onClick={() => setStep("email")}
+              className="text-slate-400 transition-colors hover:text-slate-300"
             >
-              Verify OTP
-            </Button>
+              ← Change email
+            </button>
+            <button
+              type="button"
+              onClick={handleResendOtp}
+              disabled={sending}
+              className="text-primary transition-colors hover:text-primary-light disabled:opacity-50"
+            >
+              {sending ? "Sending..." : "Resend code"}
+            </button>
+          </div>
+        </form>
+      )}
 
-            <div className="flex items-center justify-between text-sm">
-              <button onClick={() => setStep("email")} className="text-slate-400 hover:text-slate-300">
-                ← Change email
-              </button>
-              <button onClick={handleResendOtp} disabled={sending} className="text-primary hover:text-primary-light disabled:opacity-50">
-                {sending ? "Sending..." : "Resend code"}
+      {step === "reset" && (
+        <form onSubmit={handleResetPassword} className="space-y-4">
+          <p className="mb-4 text-center text-sm text-slate-400">
+            Choose a new password for your account.
+          </p>
+
+          <div className="flex flex-col gap-2">
+            <label htmlFor="reset-new-password" className="text-sm font-medium text-slate-300">
+              New Password
+            </label>
+            <div className="relative">
+              <Input
+                id="reset-new-password"
+                type={showPassword ? "text" : "password"}
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+                autoComplete="new-password"
+                required
+                minLength={8}
+                maxLength={128}
+                placeholder="At least 8 characters"
+                className="pr-12"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-colors hover:text-slate-200"
+              >
+                {showPassword ? <FaEyeSlash /> : <FaEye />}
               </button>
             </div>
           </div>
-        )}
 
-        {step === "reset" && (
-          <form onSubmit={handleResetPassword} className="space-y-4">
-            <p className="text-slate-400 text-sm text-center mb-4">
-              Enter your new password below.
-            </p>
-
-            <div className="flex flex-col gap-2 relative">
-              <label className="text-sm font-medium text-slate-300">New Password</label>
-              <div className="relative">
-                <Input
-                  type={showPassword ? "text" : "password"}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  required
-                  minLength={8}
-                  placeholder="Enter new password"
-                  className="pr-12"
-                />
-                <span
-                  className="absolute right-3 top-2.5 text-slate-400 cursor-pointer hover:text-slate-300"
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? <FaEyeSlash /> : <FaEye />}
-                </span>
-              </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="reset-confirm-password" className="text-sm font-medium text-slate-300">
+              Confirm Password
+            </label>
+            <div className="relative">
+              <Input
+                id="reset-confirm-password"
+                type={showConfirmPassword ? "text" : "password"}
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                autoComplete="new-password"
+                required
+                minLength={8}
+                maxLength={128}
+                placeholder="Confirm new password"
+                className="pr-12"
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword((prev) => !prev)}
+                aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-colors hover:text-slate-200"
+              >
+                {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
+              </button>
             </div>
+          </div>
 
-            <div className="flex flex-col gap-2 relative">
-              <label className="text-sm font-medium text-slate-300">Confirm Password</label>
-              <div className="relative">
-                <Input
-                  type={showConfirmPassword ? "text" : "password"}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  minLength={8}
-                  placeholder="Confirm new password"
-                  className="pr-12"
-                />
-                <span
-                  className="absolute right-3 top-2.5 text-slate-400 cursor-pointer hover:text-slate-300"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                >
-                  {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
-                </span>
-              </div>
-            </div>
-
-            <Button type="submit" disabled={resetting} loading={resetting} className="w-full py-3">
-              Reset Password
-            </Button>
-          </form>
-        )}
-      </Modal>
+          <Button type="submit" disabled={resetting} loading={resetting} className="w-full py-3">
+            Reset Password
+          </Button>
+        </form>
+      )}
+    </Modal>
   );
 };
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
@@ -10,7 +10,7 @@ import api from "../../api/instances";
 
 const Login = () => {
   const navigate = useNavigate();
-  const { user, setUser } = ChatState();
+  const { authStatus, loginUser } = ChatState();
 
   const [loginData, setLoginData] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
@@ -18,94 +18,84 @@ const Login = () => {
   const [showForgotPassword, setShowForgotPassword] = useState(false);
 
   useEffect(() => {
-    if (user) navigate("/chats");
-  }, [user, navigate]);
+    if (authStatus === "authenticated") navigate("/chats", { replace: true });
+  }, [authStatus, navigate]);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  const handleChange = (event) => {
+    const { name, value } = event.target;
     setLoginData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
 
-    if (!loginData.email || !loginData.password) {
-      return toast.error("All fields are required");
+    if (!loginData.email.trim() || !loginData.password) {
+      toast.error("All fields are required");
+      return;
     }
 
     setLoading(true);
     try {
-      const { data } = await api.post("/api/user/login", loginData);
+      const { data } = await api.post("/api/auth/login", {
+        email: loginData.email.trim(),
+        password: loginData.password,
+      });
 
-      if (data.success) {
-        toast.success("Login successful!");
-
-        const saveUser = {
-          _id: data._id,
-          name: data.name,
-          email: data.email,
-          pic: data.pic,
-          token: data.token,
-        };
-
-        localStorage.setItem("userInfo", JSON.stringify(saveUser));
-        setUser(saveUser);
-
-        navigate("/chats");
-      } else {
-        toast.error(data.message || "Login failed");
-      }
+      loginUser(data.user, data.accessToken);
+      toast.success("Welcome back!");
     } catch (error) {
-      console.error(error);
-      toast.error(error.response?.data?.message || "Network error");
+      toast.error(error.response?.data?.message || "Could not sign in");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
       <div className="flex flex-col gap-2">
-        <label className="block text-sm font-medium text-slate-300">Email</label>
+        <label htmlFor="login-email" className="block text-sm font-medium text-slate-300">
+          Email
+        </label>
         <Input
+          id="login-email"
           type="email"
           name="email"
           value={loginData.email}
           onChange={handleChange}
+          autoComplete="email"
           required
           placeholder="Enter your email"
         />
       </div>
 
-      <div className="flex flex-col gap-2 relative">
-        <label className="block text-sm font-medium text-slate-300">
+      <div className="flex flex-col gap-2">
+        <label htmlFor="login-password" className="block text-sm font-medium text-slate-300">
           Password
         </label>
         <div className="relative">
           <Input
+            id="login-password"
             type={showPassword ? "text" : "password"}
             name="password"
             value={loginData.password}
             onChange={handleChange}
+            autoComplete="current-password"
             required
             placeholder="Enter your password"
             className="pr-12"
           />
-          <span
-            onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-2.5 cursor-pointer text-slate-400 hover:text-slate-300 transition-colors"
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-colors hover:text-slate-200"
           >
             {showPassword ? <FaEyeSlash /> : <FaEye />}
-          </span>
+          </button>
         </div>
       </div>
 
-      <Button
-        onClick={handleSubmit}
-        disabled={loading}
-        loading={loading}
-        className="w-full py-3 text-lg"
-      >
+      <Button type="submit" disabled={loading} loading={loading} className="w-full py-3 text-lg">
         Login
       </Button>
 
@@ -113,7 +103,7 @@ const Login = () => {
         <button
           type="button"
           onClick={() => setShowForgotPassword(true)}
-          className="text-sm text-primary hover:text-primary-light transition-colors"
+          className="text-sm text-primary transition-colors hover:text-primary-light"
         >
           Forgot Password?
         </button>
@@ -123,7 +113,7 @@ const Login = () => {
         isOpen={showForgotPassword}
         onClose={() => setShowForgotPassword(false)}
       />
-    </div>
+    </form>
   );
 };
 
