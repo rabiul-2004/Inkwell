@@ -1,10 +1,27 @@
+import { FaPenNib } from "react-icons/fa";
 import { ChatState } from "../../Context/ChatProvider";
 
 const DEFAULT_AVATAR =
   "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg";
 
+const formatChatTime = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  const now = new Date();
+
+  if (date.toDateString() === now.toDateString()) {
+    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+
+  if (date.getFullYear() === now.getFullYear()) {
+    return date.toLocaleDateString([], { month: "short", day: "numeric" });
+  }
+
+  return date.toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" });
+};
+
 const MyChats = () => {
-  const { user, chats, selectedChat, setSelectedChat, markAsRead } = ChatState();
+  const { user, chats, selectedChat, setSelectedChat, markAsRead, setIsDrawerOpen } = ChatState();
 
   const getOtherUser = (chat) =>
     chat.isGroupChat ? null : chat.users?.find((member) => member._id !== user._id);
@@ -22,71 +39,130 @@ const MyChats = () => {
   };
 
   return (
-    <div className="flex w-1/3 flex-col rounded-xl border-r border-slate-700 bg-slate-800/50">
-      <div className="border-b border-slate-700 p-4">
-        <h2 className="text-lg font-bold text-slate-100">My Chats</h2>
-      </div>
+    <section
+      aria-label="Your conversations"
+      className="surface-card flex h-full flex-col overflow-hidden rounded-2xl"
+    >
+      <header className="flex items-center justify-between border-b border-slate-700 px-4 py-4">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-slate-400">
+            Inbox
+          </p>
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-slate-100">
+            Conversations
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsDrawerOpen(true)}
+          aria-label="Start a new conversation"
+          className="btn-secondary h-10 w-10 rounded-full p-0"
+        >
+          <FaPenNib aria-hidden="true" />
+        </button>
+      </header>
+
       <div className="flex-1 overflow-y-auto">
-        {chats.map((chat) => {
-          const otherUser = getOtherUser(chat);
-          const unread = getUnreadCount(chat);
-          const online = Boolean(otherUser?.isOnline);
-
-          return (
+        {chats.length === 0 ? (
+          <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+            <span className="font-display flex h-14 w-14 items-center justify-center rounded-full border border-slate-700 bg-slate-900/40 text-2xl text-primary">
+              ✎
+            </span>
+            <p className="font-display mt-4 text-xl text-slate-100">A blank page</p>
+            <p className="mt-2 max-w-[16rem] text-sm leading-relaxed text-slate-400">
+              Find someone in the directory and start with a hello.
+            </p>
             <button
-              key={chat._id}
               type="button"
-              onClick={() => handleChatClick(chat)}
-              aria-current={selectedChat?._id === chat._id ? "true" : undefined}
-              className={`w-full border-b border-slate-700/50 p-3 text-left transition-colors hover:bg-slate-700/50 ${
-                selectedChat?._id === chat._id ? "bg-slate-700/70" : ""
-              }`}
+              onClick={() => setIsDrawerOpen(true)}
+              className="btn-primary mt-5 text-sm"
             >
-              <div className="flex items-center gap-3">
-                {chat.isGroupChat ? (
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-primary to-primary-hover text-lg font-bold text-white shadow-lg">
-                    {chat.chatName?.[0]?.toUpperCase() || "G"}
-                  </div>
-                ) : (
-                  <div className="relative shrink-0">
-                    <img
-                      src={otherUser?.pic || DEFAULT_AVATAR}
-                      alt=""
-                      className="h-12 w-12 rounded-xl ring-2 ring-slate-600"
-                    />
-                    {online && (
-                      <div className="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full border-2 border-slate-800 bg-green-500 shadow-lg" />
-                    )}
-                  </div>
-                )}
+              Start a conversation
+            </button>
+          </div>
+        ) : (
+          <ul className="divide-y divide-slate-700">
+            {chats.map((chat) => {
+              const otherUser = getOtherUser(chat);
+              const unread = getUnreadCount(chat);
+              const isActive = selectedChat?._id === chat._id;
+              const isOnline = Boolean(otherUser?.isOnline);
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="truncate font-medium text-slate-100">{getChatName(chat)}</p>
-                    {unread > 0 && (
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white shadow-lg shadow-primary/30">
-                        {unread > 99 ? "99+" : unread}
+              return (
+                <li key={chat._id}>
+                  <button
+                    type="button"
+                    onClick={() => handleChatClick(chat)}
+                    aria-current={isActive ? "true" : undefined}
+                    className={`flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors duration-150 hover:bg-slate-700/60 ${
+                      isActive ? "chat-row-active" : ""
+                    }`}
+                  >
+                    {chat.isGroupChat ? (
+                      <span
+                        className="font-display flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-slate-700 bg-slate-700 text-lg font-semibold text-slate-100"
+                        aria-hidden="true"
+                      >
+                        {chat.chatName?.[0]?.toUpperCase() || "G"}
+                      </span>
+                    ) : (
+                      <span className="relative shrink-0">
+                        <img
+                          src={otherUser?.pic || DEFAULT_AVATAR}
+                          alt=""
+                          className="h-11 w-11 rounded-2xl border border-slate-700 object-cover"
+                        />
+                        {isOnline && (
+                          <span
+                            className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-slate-800 bg-emerald-500"
+                            aria-label="Online"
+                          />
+                        )}
                       </span>
                     )}
-                  </div>
-                  {chat.latestMessage && (
-                    <p className="truncate text-sm text-slate-400">
-                      {chat.latestMessage.sender?.name ? `${chat.latestMessage.sender.name}: ` : ""}
-                      {chat.latestMessage.content}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </button>
-          );
-        })}
-        {chats.length === 0 && (
-          <p className="p-4 text-center text-slate-400">
-            No chats yet — search for someone to start one.
-          </p>
+
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="truncate font-semibold text-slate-100">
+                          {getChatName(chat)}
+                        </span>
+                        <span className="shrink-0 text-[10px] uppercase tracking-wide text-slate-400">
+                          {formatChatTime(chat.latestMessage?.createdAt || chat.updatedAt)}
+                        </span>
+                      </span>
+
+                      <span className="mt-1 flex items-center justify-between gap-2">
+                        <span className="truncate text-sm text-slate-400">
+                          {chat.latestMessage
+                            ? `${
+                                chat.latestMessage.sender?._id === user._id
+                                  ? "You: "
+                                  : chat.isGroupChat && chat.latestMessage.sender?.name
+                                    ? `${chat.latestMessage.sender.name}: `
+                                    : ""
+                              }${chat.latestMessage.content}`
+                            : chat.isGroupChat
+                              ? "Group created"
+                              : "Say hello"}
+                        </span>
+                        {unread > 0 && (
+                          <span
+                            className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-white"
+                            aria-label={`${unread} unread messages`}
+                          >
+                            {unread > 99 ? "99+" : unread}
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
-    </div>
+    </section>
   );
 };
 

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { FaArrowLeft, FaCamera, FaEnvelopeOpenText, FaEye, FaEyeSlash } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
@@ -32,7 +32,7 @@ const Signup = () => {
 
   const handleChange = (event) => {
     const { name, value } = event.target;
-    setSignupData((prev) => ({ ...prev, [name]: value }));
+    setSignupData((previous) => ({ ...previous, [name]: value }));
   };
 
   const handleImageChange = (event) => {
@@ -78,7 +78,7 @@ const Signup = () => {
 
       setPendingEmail(data.email || signupData.email.trim());
       setStep("otp");
-      toast.success("Verification code sent to your email");
+      toast.success("Verification code sent");
       // With email disabled locally the API returns the code for testing.
       if (data.devOtp) {
         toast.info(`Development code: ${data.devOtp}`, { autoClose: 15000 });
@@ -125,13 +125,10 @@ const Signup = () => {
 
     setVerifying(true);
     try {
-      const data = await authApi.verifySignup({
-        email: pendingEmail,
-        otp,
-      });
+      const data = await authApi.verifySignup({ email: pendingEmail, otp });
 
       loginUser(data.user, data.accessToken);
-      toast.success("Email verified — welcome to Inkwell!");
+      toast.success("Email verified — welcome to Inkwell");
       navigate("/chats", { replace: true });
     } catch (error) {
       toast.error(error.response?.data?.message || "Verification failed");
@@ -179,19 +176,18 @@ const Signup = () => {
     return (
       <form onSubmit={handleVerify} className="space-y-6">
         <div className="text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/20">
-            <span className="text-3xl" aria-hidden="true">
-              📧
-            </span>
-          </div>
-          <h3 className="text-xl font-semibold text-slate-100">Check your email</h3>
-          <p className="mt-1 text-sm text-slate-400">
-            Enter the 6-digit code sent to <br />
+          <span className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-slate-700 bg-slate-900/40 text-2xl text-primary">
+            <FaEnvelopeOpenText aria-hidden="true" />
+          </span>
+          <h3 className="font-display text-2xl font-semibold text-slate-100">Check your inbox</h3>
+          <p className="mt-2 text-sm leading-relaxed text-slate-400">
+            We sent a six-digit code to
+            <br />
             <span className="font-medium text-primary">{pendingEmail}</span>
           </p>
         </div>
 
-        <div className="flex justify-center gap-2" onPaste={handleOtpPaste}>
+        <div className="flex justify-center gap-1.5 sm:gap-2" onPaste={handleOtpPaste}>
           {[0, 1, 2, 3, 4, 5].map((index) => (
             <input
               key={index}
@@ -206,7 +202,7 @@ const Signup = () => {
               value={otp[index] || ""}
               onChange={(event) => handleOtpChange(index, event.target.value)}
               onKeyDown={(event) => handleOtpKeyDown(index, event)}
-              className="h-14 w-12 rounded-xl border border-slate-600 bg-slate-700 text-center text-xl font-bold text-slate-100 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
+              className="h-14 w-11 rounded-xl border border-slate-700 bg-slate-900/50 text-center text-xl font-bold text-slate-100 transition-all focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 sm:w-12"
             />
           ))}
         </div>
@@ -215,26 +211,27 @@ const Signup = () => {
           type="submit"
           disabled={verifying || otp.length !== 6}
           loading={verifying}
-          className="w-full py-3 text-lg"
+          className="w-full py-3"
         >
-          Verify &amp; Create Account
+          Verify and create account
         </Button>
 
         <div className="flex items-center justify-between text-sm">
           <button
             type="button"
             onClick={handleBack}
-            className="text-slate-400 transition-colors hover:text-slate-300"
+            className="inline-flex items-center gap-1.5 text-slate-400 transition-colors hover:text-slate-200"
           >
-            ← Back to form
+            <FaArrowLeft aria-hidden="true" className="text-xs" />
+            Back
           </button>
           <button
             type="button"
             onClick={handleResendOtp}
             disabled={saving}
-            className="text-primary transition-colors hover:text-primary-light disabled:opacity-50"
+            className="font-medium text-primary transition-colors hover:text-primary-light disabled:opacity-50"
           >
-            {saving ? "Sending..." : "Resend code"}
+            {saving ? "Sending…" : "Resend code"}
           </button>
         </div>
       </form>
@@ -242,8 +239,8 @@ const Signup = () => {
   }
 
   return (
-    <form onSubmit={handleFormSubmit} className="space-y-5">
-      <div className="flex flex-col gap-2">
+    <form onSubmit={handleFormSubmit} className="space-y-4">
+      <div className="flex flex-col gap-1.5">
         <label htmlFor="signup-name" className="text-sm font-medium text-slate-300">
           Name
         </label>
@@ -256,11 +253,11 @@ const Signup = () => {
           autoComplete="name"
           required
           maxLength={60}
-          placeholder="Enter your name"
+          placeholder="What should we call you?"
         />
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1.5">
         <label htmlFor="signup-email" className="text-sm font-medium text-slate-300">
           Email
         </label>
@@ -272,11 +269,11 @@ const Signup = () => {
           onChange={handleChange}
           autoComplete="email"
           required
-          placeholder="Enter your email"
+          placeholder="you@example.com"
         />
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1.5">
         <label htmlFor="signup-password" className="text-sm font-medium text-slate-300">
           Password
         </label>
@@ -296,35 +293,49 @@ const Signup = () => {
           />
           <button
             type="button"
-            onClick={() => setShowPassword((prev) => !prev)}
+            onClick={() => setShowPassword((previous) => !previous)}
             aria-label={showPassword ? "Hide password" : "Show password"}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-colors hover:text-slate-200"
           >
-            {showPassword ? <FaEyeSlash /> : <FaEye />}
+            {showPassword ? <FaEyeSlash aria-hidden="true" /> : <FaEye aria-hidden="true" />}
           </button>
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <label htmlFor="signup-avatar" className="text-sm font-medium text-slate-300">
-          Profile Picture <span className="font-normal text-slate-500">(optional)</span>
-        </label>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium text-slate-300">
+          Profile picture <span className="font-normal text-slate-500">(optional)</span>
+        </span>
         <input
           id="signup-avatar"
           type="file"
           accept="image/png,image/jpeg,image/webp,image/gif"
           onChange={handleImageChange}
           ref={fileInputRef}
-          className="w-full cursor-pointer rounded-lg border border-slate-600 bg-slate-700/50 p-3 text-sm transition-colors hover:bg-slate-700 file:mr-4 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-1 file:text-sm file:font-medium file:text-white hover:file:bg-primary-hover"
+          className="sr-only"
+          aria-label="Choose a profile picture"
         />
-        {pic && <p className="text-xs text-slate-400">{pic.name} — uploaded when you continue</p>}
+        <label
+          htmlFor="signup-avatar"
+          className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-600 bg-slate-900/30 p-3 transition-colors hover:border-accent hover:bg-slate-900/50"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+            <FaCamera aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-medium text-slate-200">
+              {pic ? pic.name : "Add a photo"}
+            </span>
+            <span className="block text-xs text-slate-500">PNG, JPG or WebP · up to 2 MB</span>
+          </span>
+        </label>
       </div>
 
-      <p className="text-xs text-slate-500">
-        By signing up, you agree to receive a verification email.
+      <p className="text-xs leading-relaxed text-slate-500">
+        We&apos;ll email a six-digit code to confirm the address before your first conversation.
       </p>
 
-      <Button type="submit" disabled={saving} loading={saving} className="w-full py-3 text-lg">
+      <Button type="submit" disabled={saving} loading={saving} className="w-full py-3">
         Continue
       </Button>
     </form>

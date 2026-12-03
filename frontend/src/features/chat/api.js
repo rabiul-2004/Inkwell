@@ -4,9 +4,9 @@ import api from "../../api/instances";
 export const chatApi = {
   list: () => api.get("/api/chat/fetchallchats").then(({ data }) => data),
 
-  messages: (chatId, cursor) =>
+  messages: (chatId, before) =>
     api
-      .get(`/api/message/${chatId}`, { params: cursor ? { cursor } : undefined })
+      .get(`/api/message/${chatId}`, { params: before ? { before } : undefined })
       .then(({ data }) => data),
 
   send: (payload) => api.post("/api/message/sendmessage", payload).then(({ data }) => data),

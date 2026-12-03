@@ -23,14 +23,14 @@ const Login = () => {
 
   const handleChange = (event) => {
     const { name, value } = event.target;
-    setLoginData((prev) => ({ ...prev, [name]: value }));
+    setLoginData((previous) => ({ ...previous, [name]: value }));
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
 
     if (!loginData.email.trim() || !loginData.password) {
-      toast.error("All fields are required");
+      toast.error("Enter your email and password");
       return;
     }
 
@@ -42,7 +42,7 @@ const Login = () => {
       });
 
       loginUser(data.user, data.accessToken);
-      toast.success("Welcome back!");
+      toast.success("Welcome back");
     } catch (error) {
       toast.error(error.response?.data?.message || "Could not sign in");
     } finally {
@@ -51,66 +51,71 @@ const Login = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-      <div className="flex flex-col gap-2">
-        <label htmlFor="login-email" className="block text-sm font-medium text-slate-300">
-          Email
-        </label>
-        <Input
-          id="login-email"
-          type="email"
-          name="email"
-          value={loginData.email}
-          onChange={handleChange}
-          autoComplete="email"
-          required
-          placeholder="Enter your email"
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <label htmlFor="login-password" className="block text-sm font-medium text-slate-300">
-          Password
-        </label>
-        <div className="relative">
+    <>
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="login-email" className="text-sm font-medium text-slate-300">
+            Email
+          </label>
           <Input
-            id="login-password"
-            type={showPassword ? "text" : "password"}
-            name="password"
-            value={loginData.password}
+            id="login-email"
+            type="email"
+            name="email"
+            value={loginData.email}
             onChange={handleChange}
-            autoComplete="current-password"
+            autoComplete="email"
             required
-            placeholder="Enter your password"
-            className="pr-12"
+            placeholder="you@example.com"
           />
-          <button
-            type="button"
-            onClick={() => setShowPassword((prev) => !prev)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-colors hover:text-slate-200"
-          >
-            {showPassword ? <FaEyeSlash /> : <FaEye />}
-          </button>
         </div>
-      </div>
 
-      <Button type="submit" disabled={loading} loading={loading} className="w-full py-3 text-lg">
-        Login
-      </Button>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <label htmlFor="login-password" className="text-sm font-medium text-slate-300">
+              Password
+            </label>
+            <button
+              type="button"
+              onClick={() => setShowForgotPassword(true)}
+              className="text-xs font-medium text-primary transition-colors hover:text-primary-light"
+            >
+              Forgot password?
+            </button>
+          </div>
+          <div className="relative">
+            <Input
+              id="login-password"
+              type={showPassword ? "text" : "password"}
+              name="password"
+              value={loginData.password}
+              onChange={handleChange}
+              autoComplete="current-password"
+              required
+              placeholder="Your password"
+              className="pr-12"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((previous) => !previous)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-colors hover:text-slate-200"
+            >
+              {showPassword ? <FaEyeSlash aria-hidden="true" /> : <FaEye aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
 
-      <div className="text-center">
-        <button
-          type="button"
-          onClick={() => setShowForgotPassword(true)}
-          className="text-sm text-primary transition-colors hover:text-primary-light"
-        >
-          Forgot Password?
-        </button>
-      </div>
+        <Button type="submit" disabled={loading} loading={loading} className="mt-2 w-full py-3">
+          Sign in
+        </Button>
+
+        <p className="pt-1 text-center text-xs leading-relaxed text-slate-500">
+          Sessions use a short-lived access token and a rotating refresh cookie.
+        </p>
+      </form>
 
       <ForgotPassword isOpen={showForgotPassword} onClose={() => setShowForgotPassword(false)} />
-    </form>
+    </>
   );
 };
 
