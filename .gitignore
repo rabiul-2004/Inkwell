@@ -34,3 +34,7 @@ backend/.env
 .claude/settings.local.json
 artifacts/
 FINAL_REVIEW.md
+AUDIT.md
+CHANGELOG.md
+DESIGN.md
+QA.md
