@@ -29,3 +29,8 @@ coverage
 *.sw?
 frontend/.env
 backend/.env
+
+# AI agent local files
+.claude/settings.local.json
+artifacts/
+FINAL_REVIEW.md
