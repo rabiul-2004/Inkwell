@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 details.json
+coverage
+
+# Deployment tooling
+.vercel
 
 # Editor directories and files
 .vscode/*

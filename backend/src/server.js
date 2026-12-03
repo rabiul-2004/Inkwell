@@ -12,6 +12,32 @@ let server;
 let io;
 let shuttingDown = false;
 
+/**
+ * Production misconfigurations that do not stop the process but will break a
+ * feature. Log them once at boot so they are visible in the Render log stream.
+ */
+const logProductionWarnings = () => {
+  if (!config.isProduction) return;
+
+  if (!config.emailEnabled) {
+    logger.warn("BREVO_API_KEY/EMAIL_FROM missing: signup and password reset will return 503");
+  }
+  if (!config.uploadEnabled) {
+    logger.warn("Cloudinary is not configured: avatar uploads are disabled");
+  }
+  if (config.frontendUrls.some((url) => /localhost|127\.0\.0\.1/.test(url))) {
+    logger.warn(
+      { frontendUrls: config.frontendUrls },
+      "FRONTEND_URLS still contains a local origin",
+    );
+  }
+  if (config.cookie.sameSite === "none" && !config.cookie.secure) {
+    logger.warn(
+      "COOKIE_SAMESITE=none requires COOKIE_SECURE=true; browsers will reject the cookie",
+    );
+  }
+};
+
 const start = async () => {
   await connectDb();
 
@@ -66,6 +92,8 @@ const start = async () => {
     logger.error({ err: reason }, "Unhandled promise rejection");
   });
 };
+
+logProductionWarnings();
 
 start().catch((error) => {
   logger.fatal({ err: error }, "Failed to start server");

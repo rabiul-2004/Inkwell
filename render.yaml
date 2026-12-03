@@ -1,0 +1,70 @@
+# Render Blueprint for the Inkwell API.
+#
+# Deploy this file from the Render dashboard ("New > Blueprint") after pushing
+# the repository. Values marked `sync: false` are secrets or environment
+# specific and must be filled in once in the dashboard; they are never stored
+# in git.
+#
+# The service runs Express and Socket.IO from the same process, so WebSockets
+# work without extra configuration. Render terminates TLS in front of the app,
+# which is why TRUST_PROXY is 1.
+
+services:
+  - type: web
+    name: inkwell-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+
+      # Render injects PORT automatically. Do not set it here.
+      - key: LOG_LEVEL
+        value: info
+      - key: TRUST_PROXY
+        value: 1
+
+      # Cross-site cookies: the app is on Vercel and the API is on Render, so
+      # the refresh cookie must be SameSite=None and Secure.
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: COOKIE_SECURE
+        value: true
+
+      # --- Secrets: set these in the Render dashboard ---------------------
+      - key: MONGO_URI
+        sync: false
+      - key: FRONTEND_URLS
+        sync: false
+      - key: ACCESS_TOKEN_SECRET
+        sync: false
+      - key: REFRESH_TOKEN_PEPPER
+        sync: false
+      - key: OTP_PEPPER
+        sync: false
+
+      # Required in production: signup and password reset return 503 if email
+      # delivery is not configured.
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: EMAIL_FROM_NAME
+        value: Inkwell
+
+      # Optional, but avatar uploads stay disabled until these are set.
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: inkwell/avatars
+      - key: MAX_UPLOAD_MB
+        value: 2

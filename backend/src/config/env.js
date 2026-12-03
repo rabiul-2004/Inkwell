@@ -106,6 +106,12 @@ if (frontendUrls.length === 0) {
   throw new Error("At least one FRONTEND_URLS origin is required");
 }
 
+// A production deploy must never silently fall back to a local database. The
+// default exists only so development and tests work without extra setup.
+if (isProduction && !process.env.MONGO_URI) {
+  throw new Error("MONGO_URI is required in production");
+}
+
 const config = {
   env: raw.NODE_ENV,
   isProduction,
