@@ -1,7 +1,6 @@
 const User = require("../models/User");
 const AppError = require("../utils/AppError");
 const { escapeRegex } = require("../utils/escapeRegex");
-const { publicUser } = require("../utils/serialize");
 
 /**
  * Searches users by name or email. The query is escaped, length-limited, and
@@ -16,12 +15,20 @@ const searchUsers = async ({ currentUserId, search, limit }) => {
     _id: { $ne: currentUserId },
     $or: [{ name: pattern }, { email: pattern }],
   })
-    .select("name email pic isOnline lastSeen")
+    // Email is used for matching but never returned: search results must not
+    // expose addresses of people the caller has not spoken to.
+    .select("name pic isOnline lastSeen")
     .sort({ name: 1 })
     .limit(limit)
     .lean();
 
-  return users.map(publicUser);
+  return users.map((user) => ({
+    _id: user._id,
+    name: user.name,
+    pic: user.pic,
+    isOnline: Boolean(user.isOnline),
+    lastSeen: user.lastSeen || null,
+  }));
 };
 
 const getUserStatus = async (userId) => {

@@ -286,6 +286,8 @@ describe("chat authorization", () => {
       .set("Authorization", `Bearer ${account.accessToken}`);
     expect(found.status).toBe(200);
     expect(found.body).toHaveLength(1);
+    expect(found.body[0].name).toBe("Target");
+    expect(found.body[0].email).toBeUndefined();
   });
 });
 
