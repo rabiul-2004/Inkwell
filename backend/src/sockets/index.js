@@ -85,16 +85,10 @@ const initSockets = (io) => {
     const user = socket.data.user;
     socket.join(`user:${user._id}`);
 
-    try {
-      const { firstConnection } = presence.add(user._id, socket.id);
-      if (firstConnection) {
-        const now = new Date();
-        await User.updateOne({ _id: user._id }, { isOnline: true, lastSeen: now });
-        await notifyPresence(io, user._id, true, now);
-      }
-    } catch (error) {
-      logger.error({ err: error, userId: user._id }, "Failed to mark user online");
-    }
+    // Claim the presence slot synchronously, before any await, so a client that
+    // emits immediately after "connect" cannot race the handler registration
+    // below and lose its first event.
+    const { firstConnection } = presence.add(user._id, socket.id);
 
     /** Wraps a handler so a bad payload can never crash the process. */
     const safe = (handler) => async (payload, ack) => {
@@ -194,6 +188,17 @@ const initSockets = (io) => {
         logger.error({ err: error, userId: user._id }, "Failed to mark user offline");
       }
     });
+
+    // Handlers are registered; now persist and announce the online transition.
+    if (firstConnection) {
+      try {
+        const now = new Date();
+        await User.updateOne({ _id: user._id }, { isOnline: true, lastSeen: now });
+        await notifyPresence(io, user._id, true, now);
+      } catch (error) {
+        logger.error({ err: error, userId: user._id }, "Failed to mark user online");
+      }
+    }
   });
 
   return io;
