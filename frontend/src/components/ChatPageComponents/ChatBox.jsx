@@ -110,6 +110,13 @@ const ChatBox = () => {
     return () => clearTimeout(typingTimeoutRef.current);
   }, []);
 
+  // A fresh conversation starts at the bottom with an empty composer.
+  useEffect(() => {
+    atBottomRef.current = true;
+    prependSnapshotRef.current = null;
+    setNewMessage("");
+  }, [selectedChat?._id]);
+
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (menuRef.current && !menuRef.current.contains(event.target)) {

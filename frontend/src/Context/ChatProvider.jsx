@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { AUTH_EVENT, getAccessToken, refreshSession } from "../api/instances";
@@ -116,10 +124,15 @@ const ChatProvider = ({ children }) => {
 
   const chats = chatsQuery.data ?? [];
   // Pages arrive newest-first; flip them so the UI renders oldest to newest.
-  const messages = (messagesQuery.data?.pages ?? [])
-    .slice()
-    .reverse()
-    .flatMap((page) => page?.messages ?? []);
+  const messagePages = messagesQuery.data?.pages;
+  const messages = useMemo(
+    () =>
+      (messagePages ?? [])
+        .slice()
+        .reverse()
+        .flatMap((page) => page?.messages ?? []),
+    [messagePages],
+  );
   const loadingMessages = Boolean(activeChatId) && messagesQuery.isPending;
   const hasMoreMessages = Boolean(messagesQuery.hasNextPage);
   const loadingOlderMessages = messagesQuery.isFetchingNextPage;
