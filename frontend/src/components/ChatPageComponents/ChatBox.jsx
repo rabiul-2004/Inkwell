@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FaArrowLeft, FaEllipsisV, FaPaperPlane, FaPenNib } from "react-icons/fa";
 import { toast } from "react-toastify";
 import { ChatState } from "../../Context/ChatProvider";
 import { chatApi } from "../../features/chat/api";
-
-const DEFAULT_AVATAR =
-  "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg";
+import { DEFAULT_AVATAR } from "../../lib/avatar";
 
 const formatLastSeen = (value) => {
   if (!value) return "";
@@ -49,9 +47,11 @@ const ChatBox = () => {
     setSelectedChat,
     messages,
     loadingMessages,
+    hasMoreMessages,
+    loadingOlderMessages,
     sendingMessage,
     typingUsers,
-    fetchMessages,
+    fetchOlderMessages,
     sendMessage,
     emitTyping,
     emitStopTyping,
@@ -63,21 +63,52 @@ const ChatBox = () => {
   const [showRename, setShowRename] = useState(false);
   const [newGroupName, setNewGroupName] = useState("");
   const messagesEndRef = useRef(null);
+  const logRef = useRef(null);
+  const atBottomRef = useRef(true);
+  const prependSnapshotRef = useRef(null);
   const typingTimeoutRef = useRef(null);
   const menuRef = useRef(null);
 
-  useEffect(() => {
-    if (selectedChat?._id) {
-      fetchMessages(selectedChat._id);
+  const loadOlder = useCallback(() => {
+    if (!hasMoreMessages || loadingOlderMessages) return;
+    const element = logRef.current;
+    prependSnapshotRef.current = element
+      ? { height: element.scrollHeight, top: element.scrollTop }
+      : { height: 0, top: 0 };
+    fetchOlderMessages();
+  }, [hasMoreMessages, loadingOlderMessages, fetchOlderMessages]);
+
+  const handleScroll = () => {
+    const element = logRef.current;
+    if (!element) return;
+    const distanceFromBottom =
+      element.scrollHeight - element.scrollTop - element.clientHeight;
+    atBottomRef.current = distanceFromBottom < 60;
+    // Loading a page can re-trigger this handler; the loading guard prevents a
+    // runaway fetch while still letting the reader keep going upward.
+    if (element.scrollTop < 80) loadOlder();
+  };
+
+  // Preserve the reader's place when older messages are prepended, otherwise
+  // keep the newest message in view only when they were already at the bottom.
+  useLayoutEffect(() => {
+    const element = logRef.current;
+    if (!element) return;
+
+    const snapshot = prependSnapshotRef.current;
+    if (snapshot) {
+      prependSnapshotRef.current = null;
+      element.scrollTop = element.scrollHeight - snapshot.height + snapshot.top;
+      return;
     }
-    return () => {
-      clearTimeout(typingTimeoutRef.current);
-    };
-  }, [selectedChat?._id, fetchMessages]);
+    if (atBottomRef.current) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    return () => clearTimeout(typingTimeoutRef.current);
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -274,11 +305,26 @@ const ChatBox = () => {
       </header>
 
       <div
+        ref={logRef}
+        onScroll={handleScroll}
         role="log"
         aria-label="Messages"
         aria-live="polite"
         className="flex-1 space-y-3 overflow-y-auto px-3 py-4 sm:px-5"
       >
+        {hasMoreMessages && (
+          <div className="flex justify-center pb-1">
+            <button
+              type="button"
+              onClick={loadOlder}
+              disabled={loadingOlderMessages}
+              className="btn-secondary text-xs"
+            >
+              {loadingOlderMessages ? "Loading older messages…" : "Load older messages"}
+            </button>
+          </div>
+        )}
+
         {loadingMessages ? (
           <div className="space-y-3" aria-label="Loading messages">
             {[0, 1, 2].map((row) => (

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { AUTH_EVENT, getAccessToken, refreshSession } from "../api/instances";
 import { queryClient } from "../app/queryClient";
@@ -106,15 +106,23 @@ const ChatProvider = ({ children }) => {
 
   const activeChatId = selectedChat?._id;
 
-  const messagesQuery = useQuery({
+  const messagesQuery = useInfiniteQuery({
     queryKey: chatKeys.messages(activeChatId),
-    queryFn: () => chatApi.messages(activeChatId),
+    queryFn: ({ pageParam }) => chatApi.messages(activeChatId, pageParam),
+    initialPageParam: undefined,
+    getNextPageParam: (lastPage) => lastPage?.nextCursor || undefined,
     enabled: Boolean(activeChatId) && authStatus === "authenticated",
   });
 
   const chats = chatsQuery.data ?? [];
-  const messages = messagesQuery.data?.messages ?? [];
+  // Pages arrive newest-first; flip them so the UI renders oldest to newest.
+  const messages = (messagesQuery.data?.pages ?? [])
+    .slice()
+    .reverse()
+    .flatMap((page) => page?.messages ?? []);
   const loadingMessages = Boolean(activeChatId) && messagesQuery.isPending;
+  const hasMoreMessages = Boolean(messagesQuery.hasNextPage);
+  const loadingOlderMessages = messagesQuery.isFetchingNextPage;
 
   const loginUser = useCallback(
     (nextUser, accessToken) => setSession(nextUser, accessToken),
@@ -144,6 +152,13 @@ const ChatProvider = ({ children }) => {
     [],
   );
 
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = messagesQuery;
+
+  const fetchOlderMessages = useCallback(() => {
+    if (!hasNextPage || isFetchingNextPage) return Promise.resolve();
+    return fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
   const markAsRead = useCallback(async (chatId) => {
     const selfId = userRef.current?._id;
     if (!chatId || !selfId) return;
@@ -163,10 +178,17 @@ const ChatProvider = ({ children }) => {
   }, []);
 
   const appendToCaches = useCallback((chatId, message) => {
-    queryClient.setQueryData(chatKeys.messages(chatId), (previous) => ({
-      ...(previous || {}),
-      messages: appendMessage(previous?.messages ?? [], message),
-    }));
+    queryClient.setQueryData(chatKeys.messages(chatId), (previous) => {
+      if (!previous?.pages?.length) return previous;
+      const [newest, ...rest] = previous.pages;
+      return {
+        ...previous,
+        pages: [
+          { ...newest, messages: appendMessage(newest.messages ?? [], message) },
+          ...rest,
+        ],
+      };
+    });
 
     queryClient.setQueryData(chatKeys.list(), (previous) => {
       if (!Array.isArray(previous)) return previous;
@@ -247,7 +269,12 @@ const ChatProvider = ({ children }) => {
 
     const handleConnect = () => {
       const currentChat = useChatUiStore.getState().selectedChat;
-      if (currentChat) socket.emit("chat:join", { chatId: currentChat._id });
+      if (currentChat) {
+        socket.emit("chat:join", { chatId: currentChat._id });
+        // Pull the active history again so messages sent while we were offline
+        // appear without needing to reselect the chat.
+        queryClient.invalidateQueries({ queryKey: chatKeys.messages(currentChat._id) });
+      }
       // Pick up anything missed while the socket was disconnected.
       queryClient.invalidateQueries({ queryKey: chatKeys.list() });
     };
@@ -283,10 +310,17 @@ const ChatProvider = ({ children }) => {
       });
 
       if (currentChatId === chatId) {
-        queryClient.setQueryData(chatKeys.messages(chatId), (previous) => ({
-          ...(previous || {}),
-          messages: appendMessage(previous?.messages ?? [], incoming),
-        }));
+        queryClient.setQueryData(chatKeys.messages(chatId), (previous) => {
+          if (!previous?.pages?.length) return previous;
+          const [newest, ...rest] = previous.pages;
+          return {
+            ...previous,
+            pages: [
+              { ...newest, messages: appendMessage(newest.messages ?? [], incoming) },
+              ...rest,
+            ],
+          };
+        });
         if (senderId !== selfId) markAsRead(chatId);
       }
     };
@@ -380,11 +414,14 @@ const ChatProvider = ({ children }) => {
         chats,
         messages,
         loadingMessages,
+        hasMoreMessages,
+        loadingOlderMessages,
         sendingMessage,
         typingUsers,
         onlineUsers,
         fetchChats,
         fetchMessages,
+        fetchOlderMessages,
         sendMessage,
         accessChat,
         emitTyping,
