@@ -51,9 +51,9 @@ const AuthPage = () => {
             thought, and pick it up later.
           </p>
 
-          <dl className="mt-12 grid max-w-lg gap-6">
+          <div className="mt-12 grid max-w-lg gap-6" role="list">
             {FEATURES.map((feature, index) => (
-              <div key={feature.title} className="flex gap-4">
+              <div key={feature.title} className="flex gap-4" role="listitem">
                 <span
                   className="font-display mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-700 bg-slate-800 text-sm text-primary"
                   aria-hidden="true"
@@ -61,12 +61,12 @@ const AuthPage = () => {
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <div>
-                  <dt className="text-sm font-semibold text-slate-200">{feature.title}</dt>
-                  <dd className="mt-1 text-sm leading-relaxed text-slate-400">{feature.body}</dd>
+                  <h3 className="text-sm font-semibold text-slate-200">{feature.title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-400">{feature.body}</p>
                 </div>
               </div>
             ))}
-          </dl>
+          </div>
         </section>
 
         <section className="animate-rise surface-card mx-auto w-full max-w-[440px] rounded-3xl p-6 sm:p-8">

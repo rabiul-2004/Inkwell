@@ -42,10 +42,10 @@
   --app-bg: #f4eee3;
   --app-surface: #fffcf7;
   --app-raised: #ece3d5;
-  --app-border: #d9cdbb;
+  --app-border: #8a7f6d;  /* #slate-500 for 3:1 contrast on surface */
   --app-ink: #201d18;
   --app-ink-soft: #4a443a;
-  --app-muted: #786e5f;
+  --app-muted: #6b6152;  /* #slate-400 for 4.5:1 contrast on bg */
   --app-primary: #a94d26;
   --app-primary-hover: #8c3d1c;
   --app-primary-light: #c86a3d;
@@ -56,10 +56,10 @@
   --app-slate-100: #201d18;
   --app-slate-200: #2c2822;
   --app-slate-300: #4f483d;
-  --app-slate-400: #786e5f;
-  --app-slate-500: #968b79;
-  --app-slate-600: #c4b5a0;
-  --app-slate-700: #e5dbcb;
+  --app-slate-400: #6b6152;
+  --app-slate-500: #8a7f6d;
+  --app-slate-600: #a89b88;
+  --app-slate-700: #d2c7b7;
   --app-slate-800: #fffcf7;
   --app-slate-900: #f4eee3;
   --app-slate-950: #ebe2d4;
@@ -71,7 +71,7 @@
   --app-bg: #12110f;
   --app-surface: #1a1815;
   --app-raised: #26221c;
-  --app-border: #3a332a;
+  --app-border: #786e5f;  /* #slate-400 for 3:1 contrast on surface */
   --app-ink: #f4ede1;
   --app-ink-soft: #d8cebe;
   --app-muted: #a2947f;
@@ -87,8 +87,8 @@
   --app-slate-300: #d2c7b7;
   --app-slate-400: #a89b88;
   --app-slate-500: #8a7d6a;
-  --app-slate-600: #4a4237;
-  --app-slate-700: #302b24;
+  --app-slate-600: #5a5044;
+  --app-slate-700: #3a332a;
   --app-slate-800: #1a1815;
   --app-slate-900: #12110f;
   --app-slate-950: #0c0b0a;
