@@ -161,7 +161,16 @@ const requestResetOtp = async ({ email, resend }) => {
   if (!user) return generic;
 
   const existing = await Otp.findOne({ email: normalizedEmail, purpose: "reset-password" });
-  ensureResendAllowed(existing, resend);
+  try {
+    ensureResendAllowed(existing, resend);
+  } catch (error) {
+    // Cooldown and "already sent" errors would prove the account exists. Return
+    // the same generic response an unknown address receives.
+    if (error?.code === "OTP_ALREADY_SENT" || error?.code === "OTP_COOLDOWN") {
+      return generic;
+    }
+    throw error;
+  }
 
   let delivered;
   try {
