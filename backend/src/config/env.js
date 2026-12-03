@@ -36,29 +36,12 @@ const schema = z.object({
       isTest ? "mongodb://127.0.0.1:27017/inkwell_test" : "mongodb://127.0.0.1:27017/inkwell",
     ),
 
-  // Auth
-  ACCESS_TOKEN_SECRET: z
-    .string()
-    .min(32)
-    .default(
-      isTest ? "test-only-access-secret-that-is-long-enough-1234" : process.env.SECRET_KEY || "",
-    ),
-  REFRESH_TOKEN_PEPPER: z
-    .string()
-    .min(32)
-    .default(
-      isTest
-        ? "test-only-refresh-pepper-that-is-long-enough-12"
-        : process.env.ACCESS_TOKEN_SECRET || process.env.SECRET_KEY || "",
-    ),
-  OTP_PEPPER: z
-    .string()
-    .min(16)
-    .default(
-      isTest
-        ? "test-only-otp-pepper"
-        : process.env.ACCESS_TOKEN_SECRET || process.env.SECRET_KEY || "",
-    ),
+  // Auth. These are deliberately required in every environment: silently
+  // reusing one secret for signing, refresh hashing, and OTP hashing would
+  // weaken all three. The test suite sets its own values before importing.
+  ACCESS_TOKEN_SECRET: z.string().min(32),
+  REFRESH_TOKEN_PEPPER: z.string().min(32),
+  OTP_PEPPER: z.string().min(16),
   ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().int().positive().max(120).default(15),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().max(365).default(30),
   OTP_TTL_MINUTES: z.coerce.number().int().positive().max(60).default(10),
@@ -100,6 +83,17 @@ if (!parsed.success) {
 }
 
 const raw = parsed.data;
+
+if (
+  raw.REFRESH_TOKEN_PEPPER === raw.ACCESS_TOKEN_SECRET ||
+  raw.OTP_PEPPER === raw.ACCESS_TOKEN_SECRET ||
+  raw.OTP_PEPPER === raw.REFRESH_TOKEN_PEPPER
+) {
+  throw new Error(
+    "ACCESS_TOKEN_SECRET, REFRESH_TOKEN_PEPPER, and OTP_PEPPER must be different values",
+  );
+}
+
 const frontendUrls = csv(raw.FRONTEND_URLS || raw.FRONTEND_URL || "http://localhost:5173");
 
 if (frontendUrls.length === 0) {
