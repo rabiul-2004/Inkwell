@@ -133,8 +133,8 @@ const config = {
     sameSite: raw.COOKIE_SAMESITE || (isProduction ? "none" : "lax"),
     secure: raw.COOKIE_SECURE,
     maxAgeMs: raw.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000,
-    // Only send the refresh cookie to the auth endpoints.
-    path: "/api/auth",
+    // Send with all API requests so refresh works across all endpoints.
+    path: "/",
   },
 
   brevo: {
