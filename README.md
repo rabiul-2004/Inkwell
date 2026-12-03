@@ -310,7 +310,7 @@ cookie correctly with `SameSite=None; Secure`.
 - **Rate limits:** auth endpoints are stricter than the general API limit. If a
   user reports 429s, check whether they are behind a shared proxy; adjust
   `TRUST_PROXY` rather than disabling the limiter.
-- **Uploads:** 2 MB default, JPEG/PNG/WebP only. Change `MAX_UPLOAD_MB` if
+- **Uploads:** 2 MB default, JPEG/PNG/WebP/GIF only. Change `MAX_UPLOAD_MB` if
   needed and keep it at or below 10.
 - **Email:** In production, signup and password reset return 503 when Brevo is
   not configured. There is no development OTP fallback in production.

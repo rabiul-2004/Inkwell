@@ -9,6 +9,7 @@ import { userApi } from "../../features/users/api";
 import { ChatState } from "../../Context/ChatProvider";
 
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 const Signup = () => {
   const navigate = useNavigate();
@@ -39,8 +40,8 @@ const Signup = () => {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please choose an image file");
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      toast.error("Choose a JPEG, PNG, WebP, or GIF image");
       return;
     }
     if (file.size > MAX_UPLOAD_BYTES) {
