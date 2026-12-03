@@ -3,10 +3,8 @@ import { toast } from "react-toastify";
 import { FaPenNib, FaSearch, FaTimes, FaUsers } from "react-icons/fa";
 import { ChatState } from "../../Context/ChatProvider";
 import { userApi } from "../../features/users/api";
+import { DEFAULT_AVATAR } from "../../lib/avatar";
 import Brand from "../ui/Brand";
-
-const DEFAULT_AVATAR =
-  "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg";
 
 const formatLastSeen = (value) => {
   if (!value) return "";

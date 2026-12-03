@@ -4,12 +4,10 @@ import { FaCheck, FaSearch, FaTimes, FaUserPlus } from "react-icons/fa";
 import { ChatState } from "../../Context/ChatProvider";
 import { chatApi } from "../../features/chat/api";
 import { userApi } from "../../features/users/api";
+import { DEFAULT_AVATAR } from "../../lib/avatar";
 import Modal from "../ui/Modal";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
-
-const DEFAULT_AVATAR =
-  "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg";
 
 /**
  * Creates a group chat. Members are picked from the same search endpoint the

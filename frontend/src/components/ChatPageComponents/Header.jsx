@@ -2,11 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaSearch, FaSignOutAlt } from "react-icons/fa";
 import { ChatState } from "../../Context/ChatProvider";
+import { DEFAULT_AVATAR } from "../../lib/avatar";
 import Brand from "../ui/Brand";
 import ThemeToggle from "../ui/ThemeToggle";
-
-const DEFAULT_AVATAR =
-  "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg";
 
 const Header = () => {
   const { user, logout, setIsDrawerOpen } = ChatState();

@@ -1,8 +1,6 @@
 import { FaPenNib } from "react-icons/fa";
 import { ChatState } from "../../Context/ChatProvider";
-
-const DEFAULT_AVATAR =
-  "https://www.shutterstock.com/image-vector/user-profile-icon-vector-avatar-600nw-2558760599.jpg";
+import { DEFAULT_AVATAR } from "../../lib/avatar";
 
 const formatChatTime = (value) => {
   if (!value) return "";
