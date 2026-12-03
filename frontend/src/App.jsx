@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
-import "./App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Home from "./components/Home";
 import AuthPage from "./components/AuthPage";
 import ChatPage from "./components/ChatPage";
+import NotFound from "./components/NotFound";
 import { ToastContainer, Bounce } from "react-toastify";
 import { getTheme, subscribeToTheme } from "./lib/theme";
 
@@ -29,6 +29,7 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<AuthPage />} />
         <Route path="/chats" element={<ChatPage />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );
