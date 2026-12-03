@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
+import { io as ioClient } from "socket.io-client";
 
 let mongod;
 let app;
@@ -8,6 +9,9 @@ let api;
 let connectDb;
 let disconnectDb;
 let ensureIndexes;
+let httpServer;
+let io;
+let socketUrl;
 
 const password = "Password123!";
 const user = (name, email) => ({ name, email, password });
@@ -42,6 +46,10 @@ beforeAll(async () => {
   process.env.REFRESH_TOKEN_PEPPER = "test-refresh-pepper-that-is-long-enough-123456";
   process.env.OTP_PEPPER = "test-otp-pepper-that-is-long-enough";
   process.env.FRONTEND_URL = "http://localhost:5173";
+  process.env.FRONTEND_URLS = "http://localhost:5173";
+  // Keep the suite independent from whatever is in the developer's local .env.
+  process.env.EMAIL_FROM = "no-reply@inkwell.test";
+  process.env.BREVO_API_KEY = "";
 
   mongod = await MongoMemoryServer.create();
   process.env.MONGO_URI = mongod.getUri("inkwell_test");
@@ -54,12 +62,53 @@ beforeAll(async () => {
   await ensureIndexes({ strict: true });
   app = createApp();
   api = request(app);
+
+  const http = (await import("node:http")).default;
+  const { buildIo, initSockets } = await import("../sockets/index.js");
+  httpServer = http.createServer(app);
+  io = initSockets(buildIo(httpServer));
+  await new Promise((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
+  socketUrl = `http://127.0.0.1:${httpServer.address().port}`;
 });
 
 afterAll(async () => {
+  if (io) await new Promise((resolve) => io.close(resolve));
+  else if (httpServer?.listening) await new Promise((resolve) => httpServer.close(resolve));
   await disconnectDb();
   await mongod.stop();
 });
+
+const openSocket = (token) =>
+  new Promise((resolve, reject) => {
+    const socket = ioClient(socketUrl, {
+      auth: token ? { token } : {},
+      transports: ["websocket"],
+      reconnection: false,
+      forceNew: true,
+    });
+    const timer = setTimeout(() => {
+      socket.close();
+      reject(new Error("socket connect timeout"));
+    }, 5000);
+    socket.once("connect", () => {
+      clearTimeout(timer);
+      resolve(socket);
+    });
+    socket.once("connect_error", (error) => {
+      clearTimeout(timer);
+      socket.close();
+      reject(error);
+    });
+  });
+
+const emitAck = (socket, event, payload) =>
+  new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`no ack for ${event}`)), 5000);
+    socket.emit(event, payload, (response) => {
+      clearTimeout(timer);
+      resolve(response);
+    });
+  });
 
 describe("auth", () => {
   it("rejects NoSQL injection and malformed bodies", async () => {
@@ -240,7 +289,86 @@ describe("chat authorization", () => {
   });
 });
 
+describe("socket authorization", () => {
+  it("rejects handshakes without a valid access token", async () => {
+    await expect(openSocket()).rejects.toThrow(/unauthorized/);
+    await expect(openSocket("nonsense")).rejects.toThrow(/unauthorized/);
+  });
+
+  it("enforces chat membership and ignores forged senders", async () => {
+    const alice = await createAccount(user("Socket Alice", "socket-alice@example.test"));
+    const bob = await createAccount(user("Socket Bob", "socket-bob@example.test"));
+    const carol = await createAccount(user("Socket Carol", "socket-carol@example.test"));
+
+    const direct = await api
+      .post("/api/chat/accesschat")
+      .set("Authorization", `Bearer ${alice.accessToken}`)
+      .send({ userId: bob._id });
+    expect(direct.status).toBe(200);
+
+    const aliceSocket = await openSocket(alice.accessToken);
+    const carolSocket = await openSocket(carol.accessToken);
+
+    try {
+      // A non-member cannot join the chat room.
+      expect(await emitAck(carolSocket, "chat:join", { chatId: direct.body._id })).toEqual(
+        expect.objectContaining({ ok: false }),
+      );
+
+      // A member can.
+      expect(await emitAck(aliceSocket, "chat:join", { chatId: direct.body._id })).toEqual({
+        ok: true,
+      });
+
+      // The schema is strict: a forged sender field is rejected outright.
+      const forged = await emitAck(aliceSocket, "message:send", {
+        chatId: direct.body._id,
+        content: "spoofed",
+        sender: bob._id,
+      });
+      expect(forged.ok).toBe(false);
+
+      // A non-member cannot send to a chat they never joined.
+      const intruder = await emitAck(carolSocket, "message:send", {
+        chatId: direct.body._id,
+        content: "intrusion",
+      });
+      expect(intruder.ok).toBe(false);
+
+      // A valid send is attributed to the authenticated socket, never a payload.
+      const sent = await emitAck(aliceSocket, "message:send", {
+        chatId: direct.body._id,
+        content: "hello",
+      });
+      expect(sent.ok).toBe(true);
+      expect(sent.message.sender._id).toBe(alice._id);
+    } finally {
+      aliceSocket.close();
+      carolSocket.close();
+    }
+  });
+});
+
 describe("password reset", () => {
+  it("does not reveal whether an account exists", async () => {
+    const existing = await createAccount(user("Enum", "enum@example.test"));
+
+    const first = await api.post("/api/auth/forgot-password").send({ email: existing.email });
+    expect(first.status).toBe(200);
+    expect(first.body.message).toMatch(/if an account/i);
+
+    // A second immediate request would hit the resend cooldown for a real
+    // account; it must still look identical to the unknown-address response.
+    const second = await api.post("/api/auth/forgot-password").send({ email: existing.email });
+    const unknown = await api
+      .post("/api/auth/forgot-password")
+      .send({ email: "nobody@example.test" });
+    expect(second.status).toBe(200);
+    expect(unknown.status).toBe(200);
+    expect(second.body).toEqual(unknown.body);
+    expect(second.body.devOtp).toBeUndefined();
+  });
+
   it("requires a verified code and invalidates existing sessions", async () => {
     const account = await createAccount(user("Reset", "reset@example.test"));
 
