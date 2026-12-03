@@ -147,7 +147,7 @@ different origins.
 # backend
 cd backend
 npm run lint
-npm test          # needs MongoDB on 127.0.0.1:27017 (uses an isolated test DB)
+npm test          # spins up an in-memory MongoDB; no local database needed
 
 # frontend
 cd frontend

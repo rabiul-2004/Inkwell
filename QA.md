@@ -1,13 +1,13 @@
 # Release QA checklist
 
 Run this before merging `revamp` or after a production deploy. Local commands
-assume MongoDB on `127.0.0.1:27017` for backend tests and dev servers on
-`http://localhost:3000` (API) and `http://localhost:5173` (app).
+assume dev servers on `http://localhost:3000` (API) and
+`http://localhost:5173` (app); backend tests start their own in-memory MongoDB.
 
 ## Automated
 
 - [ ] `cd backend && npm run lint`
-- [ ] `cd backend && npm test` — 9 tests pass
+- [ ] `cd backend && npm test` — 12 tests pass
 - [ ] `cd frontend && npm run lint`
 - [ ] `cd frontend && npm test` — 5 tests pass
 - [ ] `cd frontend && npm run build`
