@@ -1,0 +1,282 @@
+{
+  "viewports": [
+    {
+      "name": "mobile-small-light",
+      "width": 360,
+      "height": 640,
+      "theme": "light",
+      "screenshot": "C:\\Users\\rabiu\\AppData\\Local\\Temp\\opencode\\ui-review\\artifacts\\mobile-small-light.png",
+      "passed": false,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": 1
+        }
+      ]
+    },
+    {
+      "name": "mobile-small-dark",
+      "width": 360,
+      "height": 640,
+      "theme": "dark",
+      "screenshot": "C:\\Users\\rabiu\\AppData\\Local\\Temp\\opencode\\ui-review\\artifacts\\mobile-small-dark.png",
+      "passed": false,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": 2
+        }
+      ]
+    },
+    {
+      "name": "mobile-medium-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "screenshot": "C:\\Users\\rabiu\\AppData\\Local\\Temp\\opencode\\ui-review\\artifacts\\mobile-medium-light.png",
+      "passed": false,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": 1
+        }
+      ]
+    },
+    {
+      "name": "mobile-medium-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "screenshot": "C:\\Users\\rabiu\\AppData\\Local\\Temp\\opencode\\ui-review\\artifacts\\mobile-medium-dark.png",
+      "passed": false,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": 2
+        }
+      ]
+    },
+    {
+      "name": "tablet-light",
+      "width": 768,
+      "height": 1024,
+      "theme": "light",
+      "screenshot": "C:\\Users\\rabiu\\AppData\\Local\\Temp\\opencode\\ui-review\\artifacts\\tablet-light.png",
+      "passed": false,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": 1
+        }
+      ]
+    },
+    {
+      "name": "tablet-dark",
+      "width": 768,
+      "height": 1024,
+      "theme": "dark",
+      "screenshot": "C:\\Users\\rabiu\\AppData\\Local\\Temp\\opencode\\ui-review\\artifacts\\tablet-dark.png",
+      "passed": false,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": 2
+        }
+      ]
+    },
+    {
+      "name": "laptop-light",
+      "width": 1280,
+      "height": 800,
+      "theme": "light",
+      "screenshot": "C:\\Users\\rabiu\\AppData\\Local\\Temp\\opencode\\ui-review\\artifacts\\laptop-light.png",
+      "passed": false,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": 1
+        },
+        {
+          "id": "definition-list",
+          "impact": "serious",
+          "description": "Ensure <dl> elements are structured correctly",
+          "nodes": 1
+        },
+        {
+          "id": "dlitem",
+          "impact": "serious",
+          "description": "Ensure <dt> and <dd> elements are contained by a <dl>",
+          "nodes": 6
+        }
+      ]
+    },
+    {
+      "name": "laptop-dark",
+      "width": 1280,
+      "height": 800,
+      "theme": "dark",
+      "screenshot": "C:\\Users\\rabiu\\AppData\\Local\\Temp\\opencode\\ui-review\\artifacts\\laptop-dark.png",
+      "passed": false,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": 5
+        },
+        {
+          "id": "definition-list",
+          "impact": "serious",
+          "description": "Ensure <dl> elements are structured correctly",
+          "nodes": 1
+        },
+        {
+          "id": "dlitem",
+          "impact": "serious",
+          "description": "Ensure <dt> and <dd> elements are contained by a <dl>",
+          "nodes": 6
+        }
+      ]
+    },
+    {
+      "name": "desktop-light",
+      "width": 1920,
+      "height": 1080,
+      "theme": "light",
+      "screenshot": "C:\\Users\\rabiu\\AppData\\Local\\Temp\\opencode\\ui-review\\artifacts\\desktop-light.png",
+      "passed": false,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": 1
+        },
+        {
+          "id": "definition-list",
+          "impact": "serious",
+          "description": "Ensure <dl> elements are structured correctly",
+          "nodes": 1
+        },
+        {
+          "id": "dlitem",
+          "impact": "serious",
+          "description": "Ensure <dt> and <dd> elements are contained by a <dl>",
+          "nodes": 6
+        }
+      ]
+    },
+    {
+      "name": "desktop-dark",
+      "width": 1920,
+      "height": 1080,
+      "theme": "dark",
+      "screenshot": "C:\\Users\\rabiu\\AppData\\Local\\Temp\\opencode\\ui-review\\artifacts\\desktop-dark.png",
+      "passed": false,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": 5
+        },
+        {
+          "id": "definition-list",
+          "impact": "serious",
+          "description": "Ensure <dl> elements are structured correctly",
+          "nodes": 1
+        },
+        {
+          "id": "dlitem",
+          "impact": "serious",
+          "description": "Ensure <dt> and <dd> elements are contained by a <dl>",
+          "nodes": 6
+        }
+      ]
+    }
+  ],
+  "accessibility": [],
+  "apiChecks": [
+    {
+      "name": "Health endpoint",
+      "passed": true
+    },
+    {
+      "name": "Rate limiting on auth (skipped to avoid lockout)",
+      "passed": true
+    },
+    {
+      "name": "NoSQL injection blocked (returns 422/400)",
+      "passed": true
+    },
+    {
+      "name": "CORS blocks unknown origin",
+      "passed": true
+    },
+    {
+      "name": "Helmet headers present",
+      "passed": true
+    },
+    {
+      "name": "Cookie security in dev (lax, not secure)",
+      "passed": true
+    },
+    {
+      "name": "Auth endpoint requires token",
+      "passed": true
+    },
+    {
+      "name": "Socket auth rejects invalid token",
+      "passed": true
+    },
+    {
+      "name": "Forgot password doesn't leak account existence",
+      "passed": true
+    },
+    {
+      "name": "Upload validates MIME type",
+      "passed": true
+    }
+  ],
+  "manualChecklist": [
+    {
+      "item": "Theme toggle (light -> dark)",
+      "status": "pass",
+      "notes": "Toggled from light to dark"
+    },
+    {
+      "item": "Theme toggle (dark -> light)",
+      "status": "pass",
+      "notes": "Toggled from dark to light"
+    },
+    {
+      "item": "Reduced motion respected",
+      "status": "fail",
+      "notes": "locator.click: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('button[aria-label=\"Account menu\"]').first()\u001b[22m\n"
+    },
+    {
+      "item": "Chat interaction (light theme)",
+      "status": "fail",
+      "notes": "locator.click: Timeout 10000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('button:has-text(\"Review Bob\")').first()\u001b[22m\n"
+    },
+    {
+      "item": "Chat interaction (dark theme)",
+      "status": "fail",
+      "notes": "locator.click: Timeout 10000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('button:has-text(\"Review Bob\")').first()\u001b[22m\n"
+    }
+  ]
+}
