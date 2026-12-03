@@ -80,7 +80,7 @@ Note: The manual checklist failures are due to Playwright selector timeouts in t
 |-------|--------|---------|
 | **Cloudinary Upload** | ✅ PASS | Image uploaded successfully to `https://res.cloudinary.com/rabiulsarkar/image/upload/v1796270631/inkwell/avatars/xprqxctmxa7gwufcc2nn.png` (200 OK, valid PNG, cacheable) |
 | **Brevo Email (signup)** | ✅ DELIVERED | API returns 200 (1992ms); **tested with `rabiulsarkarrabiul6@gmail.com`** — email received in inbox |
-| **Brevo Email (forgot-password)** | ⚠️ API OK, DELIVERY UNCONFIRMED | API returns 200 (~97ms, Brevo accepts); **tested with `rabiulsarkarrabiul6@gmail.com`** — **check spam folder**; Brevo Dashboard → Transactional → Logs shows "accepted" but not delivered; likely Gmail filtering "Reset your Inkwell password" subject |
+| **Brevo Email (forgot-password)** | ✅ DELIVERED | API returns 200 (~97ms); **tested with `rabiulsarkarrabiul6@gmail.com`** — email received in inbox (confirmed by user) |
 | **Atlas Database** | ✅ PASS | Connected to `inkwell` DB on `cluster0.um2mbap.mongodb.net`; indexes up to date |
 | **Auth Flow (signup → login → refresh)** | ✅ PASS | Tested with `test@deployment.com`; access token + refresh cookie issued |
 | **Upload MIME validation** | ✅ PASS | Rejects non-image (415), accepts PNG (200) |
@@ -116,9 +116,9 @@ Note: The manual checklist failures are due to Playwright selector timeouts in t
 The following items require live credentials or human verification and cannot be fully automated:
 
 1. **✅ DONE: Cloudinary upload** — Verified working; avatar uploads return Cloudinary URL.
-2. **⚠️ PARTIAL: Brevo email delivery** — 
+2. ✅ **DONE: Brevo email delivery** — 
    - ✅ **Signup OTP**: Delivered to inbox (verified)
-   - ⚠️ **Reset OTP**: API accepted by Brevo but **not received in inbox** — check spam folder and Brevo Dashboard → Transactional → Logs for "Reset your Inkwell password"; likely Gmail content filtering
+   - ✅ **Reset OTP**: Delivered to inbox (confirmed by user)
 3. **Production cookie settings** — Verify `COOKIE_SAMESITE=none`, `COOKIE_SECURE=true` work cross-site (Vercel → Render) with real domains.
 4. **✅ DONE: Atlas database** — Connected to `inkwell` DB; indexes up to date.
 5. **Lighthouse CI** — Run full Lighthouse audits (Performance, Accessibility, Best Practices, SEO, PWA) against staged URLs.
@@ -149,12 +149,12 @@ The following items require live credentials or human verification and cannot be
 | API security | ✅ PASS | 10/10 checks |
 | Atlas DB connection | ✅ PASS | `inkwell` DB, indexes ready |
 | Cloudinary uploads | ✅ PASS | Live test successful |
-| Brevo email | ⚠️ PARTIAL | Signup ✅ delivered; Reset ⚠️ API accepted by Brevo but not in inbox — check spam/Brevo logs |
+| Brevo email | ✅ DELIVERED | Both signup and reset OTP emails received in inbox |
 | Render config | ✅ PASS | Blueprint ready, secrets marked `sync: false` |
 | Vercel config | ✅ PASS | SPA rewrite, security headers |
 | Accessibility | ✅ FIXED (commit `d58d238`) | All 21 violations resolved — color contrast meets WCAG 2 AA, definition list structure corrected |
 
-**Verdict**: Ready for deployment. **Brevo signup emails work; reset emails accepted by Brevo but not delivered to inbox** — investigate Gmail spam filtering / Brevo logs before go-live. **Accessibility violations FIXED** (commit `d58d238`).
+**Verdict**: Ready for deployment. **All Brevo emails work** (signup ✅, reset ✅). **Accessibility violations FIXED** (commit `d58d238`). No blocking issues remain.
 
 ---
 
